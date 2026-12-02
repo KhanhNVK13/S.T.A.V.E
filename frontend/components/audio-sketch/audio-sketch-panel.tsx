@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, Square, Play, Pause, Trash2, Loader2, AudioWaveform } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Mic, Square, Play, Pause, Trash2, Loader2, AudioWaveform, Upload } from "lucide-react";
 import {
   attachAudioSketch,
   createSketchUploadUrl,
@@ -18,7 +18,7 @@ import {
 } from "../../lib/wav-encoder";
 import { MAX_RECORDING_SEC, useAudioRecorder } from "../../lib/use-audio-recorder";
 import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Button, buttonClass } from "../ui/button";
 import { ConfirmDialog } from "../ui/confirm-dialog";
 import { Toast } from "../ui/toast";
 import { EmptyState } from "../ui/empty-state";
@@ -33,11 +33,28 @@ import { tNow } from "../../lib/i18n";
 const BUCKET = "audio-sketches";
 /** BR-56 — nâng từ 10MB lên 20MB ngày 16/09/2026, xem PROJECT_STATE §33. */
 const MAX_SIZE_BYTES = 20 * 1024 * 1024;
+const MAX_RAW_UPLOAD_BYTES = 50 * 1024 * 1024;
+const AUDIO_FILE_ACCEPT =
+  "audio/wav,audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/ogg,audio/webm,audio/flac,.wav,.mp3,.m4a,.ogg,.webm,.flac";
 const PEAK_COUNT = 160;
 
 function formatTime(sec: number): string {
   const total = Math.floor(sec);
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+function defaultSketchName(): string {
+  return `Sketch ${new Date().toLocaleString(APP_LOCALE, {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })}`;
+}
+
+function sketchNameFromFile(fileName: string): string {
+  const stripped = fileName.replace(/\.[^/.]+$/, "").replace(/\s+/g, " ").trim();
+  return stripped ? stripped.slice(0, 100) : defaultSketchName();
 }
 
 /** Dạng sóng tĩnh + 2 tay cầm cắt (UC-54). */
@@ -190,8 +207,10 @@ export function AudioSketchPanel({
   const [trim, setTrim] = useState({ start: 0, end: 0 });
   const [name, setName] = useState("");
   const [attaching, setAttaching] = useState(false);
+  const [decodingFile, setDecodingFile] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [transcribeTarget, setTranscribeTarget] = useState<TranscribeTarget | null>(null);
+  const uploadInputId = useId();
 
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<AudioSketch | null>(null);
@@ -200,6 +219,21 @@ export function AudioSketchPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const previewUrlRef = useRef<string | null>(null);
+  const decodeSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      decodeSeqRef.current += 1;
+      if (previewUrlRef.current) {
+        URL.revokeObjectURL(previewUrlRef.current);
+        previewUrlRef.current = null;
+      }
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -238,38 +272,82 @@ export function AudioSketchPanel({
     void load();
   }, [load]);
 
+  const applyDecodedAudio = useCallback((sourceBlob: Blob, decoded: AudioBuffer, defaultName: string) => {
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+    }
+    const url = URL.createObjectURL(sourceBlob);
+    previewUrlRef.current = url;
+    setBuffer(decoded);
+    setPeaks(computeWaveformPeaks(decoded, PEAK_COUNT));
+    setTrim({ start: 0, end: decoded.duration });
+    setPreviewUrl(url);
+    setName(defaultName);
+  }, []);
+
   // Sau khi dừng ghi: giải mã MỘT lần, dùng chung cho dạng sóng và cho lúc encode WAV.
   useEffect(() => {
     if (!recorder.blob) return;
-    let cancelled = false;
-    const url = URL.createObjectURL(recorder.blob);
+    const seq = ++decodeSeqRef.current;
+    const recordedBlob = recorder.blob;
 
     void (async () => {
       try {
-        const decoded = await decodeRecording(recorder.blob!);
-        if (cancelled) return;
-        setBuffer(decoded);
-        setPeaks(computeWaveformPeaks(decoded, PEAK_COUNT));
-        setTrim({ start: 0, end: decoded.duration });
-        setPreviewUrl(url);
-        setName(
-          `Sketch ${new Date().toLocaleString(APP_LOCALE, {
-            day: "2-digit",
-            month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}`,
-        );
+        const decoded = await decodeRecording(recordedBlob);
+        if (!mountedRef.current || decodeSeqRef.current !== seq) return;
+        applyDecodedAudio(recordedBlob, decoded, defaultSketchName());
       } catch {
-        if (!cancelled) setError(errorSource(null, "sk.unreadable"));
+        if (mountedRef.current && decodeSeqRef.current === seq) {
+          setError(errorSource(null, "sk.unreadable"));
+        }
       }
     })();
 
     return () => {
-      cancelled = true;
-      URL.revokeObjectURL(url);
+      decodeSeqRef.current += 1;
     };
-  }, [recorder.blob]);
+  }, [recorder.blob, applyDecodedAudio]);
+
+  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    if (file.size === 0) {
+      setError(errorSource(null, "sk.fileUnreadable"));
+      return;
+    }
+    if (file.size > MAX_RAW_UPLOAD_BYTES) {
+      setError(errorSource(null, "sk.fileTooBig"));
+      return;
+    }
+
+    const seq = ++decodeSeqRef.current;
+    setDecodingFile(true);
+    setError(null);
+
+    try {
+      const decoded = await decodeRecording(file);
+      if (!mountedRef.current || decodeSeqRef.current !== seq) return;
+      if (!Number.isFinite(decoded.duration) || decoded.duration < 0.1) {
+        setError(errorSource(null, "sk.fileUnreadable"));
+        return;
+      }
+      if (decoded.duration > MAX_RECORDING_SEC) {
+        setError(errorSource(null, "sk.fileTooLong", { duration: formatTime(decoded.duration) }));
+        return;
+      }
+      applyDecodedAudio(file, decoded, sketchNameFromFile(file.name));
+    } catch {
+      if (mountedRef.current && decodeSeqRef.current === seq) {
+        setError(errorSource(null, "sk.fileUnreadable"));
+      }
+    } finally {
+      if (mountedRef.current && decodeSeqRef.current === seq) {
+        setDecodingFile(false);
+      }
+    }
+  }
 
   // Cầu nối cho kiểm thử tự động: nạp một bản ghi giả có độ dài tuỳ ý vào bước cắt.
   // Chỉ bật khi build có NEXT_PUBLIC_E2E_HOOKS=1 (dùng trong Playwright), không có ở bản thật.
@@ -294,8 +372,13 @@ export function AudioSketchPanel({
   }, []);
 
   function discardRecording() {
+    decodeSeqRef.current += 1;
     audioRef.current?.pause();
     setPlayingId(null);
+    if (previewUrlRef.current) {
+      URL.revokeObjectURL(previewUrlRef.current);
+      previewUrlRef.current = null;
+    }
     setBuffer(null);
     setPeaks([]);
     setPreviewUrl(null);
@@ -424,7 +507,7 @@ export function AudioSketchPanel({
       />
 
       {(error || recorder.error) && (
-        <div className="rounded-card border border-danger/20 bg-danger-muted px-4 py-3">
+        <div role="alert" className="rounded-card border border-danger/20 bg-danger-muted px-4 py-3">
           <p className="text-xs text-danger">{renderError(error) ?? recorder.error}</p>
         </div>
       )}
@@ -460,32 +543,64 @@ export function AudioSketchPanel({
                 ))}
               </span>
 
-              <Button onClick={recorder.stop}>
-                <Square className="h-3.5 w-3.5" /> {t("sk.stop")}
+              <Button type="button" onClick={recorder.stop}>
+                <Square className="h-3.5 w-3.5" aria-hidden="true" /> {t("sk.stop")}
               </Button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
+              <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold">{t("sk.quick")}</p>
                 <p className="mt-0.5 text-xs text-muted">
                   {t("sk.quickHint")}
                 </p>
               </div>
-              <Button
-                onClick={() => void recorder.start()}
-                disabled={recorder.status === "requesting"}
-              >
-                {recorder.status === "requesting" ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> {t("sk.requesting")}
-                  </>
-                ) : (
-                  <>
-                    <Mic className="h-3.5 w-3.5" /> {t("sk.record")}
-                  </>
-                )}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    void recorder.start();
+                  }}
+                  disabled={recorder.status === "requesting" || decodingFile}
+                >
+                  {recorder.status === "requesting" ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> {t("sk.requesting")}
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="h-3.5 w-3.5" aria-hidden="true" /> {t("sk.record")}
+                    </>
+                  )}
+                </Button>
+                <div className="relative inline-flex">
+                  <input
+                    id={uploadInputId}
+                    name="audioSketchFile"
+                    type="file"
+                    accept={AUDIO_FILE_ACCEPT}
+                    disabled={busyRecording || decodingFile}
+                    onChange={(e) => void handleFileChange(e)}
+                    className="peer sr-only"
+                  />
+                  <label
+                    htmlFor={uploadInputId}
+                    aria-disabled={busyRecording || decodingFile || undefined}
+                    className={`${buttonClass("secondary")} cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent ${busyRecording || decodingFile ? "pointer-events-none opacity-50" : ""}`}
+                  >
+                    {decodingFile ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> {t("sk.decoding")}
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="h-3.5 w-3.5" aria-hidden="true" /> {t("sk.uploadFile")}
+                      </>
+                    )}
+                  </label>
+                </div>
+              </div>
             </div>
           )}
         </div>

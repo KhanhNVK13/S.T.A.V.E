@@ -6,6 +6,13 @@ import { tNow } from "./i18n";
 /** BR-56 — tự dừng ở 3 phút (UC-53 luồng 5.1). */
 export const MAX_RECORDING_SEC = 180;
 
+/** Tắt xử lý thoại mặc định của trình duyệt để không lọc mất tiếng nhạc cụ / guitar. */
+export const MUSIC_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+};
+
 export type RecorderStatus = "idle" | "requesting" | "recording" | "recorded";
 
 export interface AudioRecorder {
@@ -85,7 +92,9 @@ export function useAudioRecorder(maxSec: number = MAX_RECORDING_SEC): AudioRecor
 
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: MUSIC_AUDIO_CONSTRAINTS,
+      });
     } catch (err) {
       setStatus("idle");
       const name = err instanceof DOMException ? err.name : "";

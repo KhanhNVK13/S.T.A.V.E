@@ -23,17 +23,23 @@ vi.mock("../../lib/wav-encoder", () => ({
   encodeWav: vi.fn(),
   normalizeForStorage: vi.fn(),
 }));
-const recorder = vi.hoisted(() => ({ reset: vi.fn(), blob: new Blob(["x"]) }));
+const defaultBlob = new Blob(["x"]);
+const recorder = vi.hoisted(() => ({
+  reset: vi.fn(),
+  start: vi.fn(),
+  status: "recorded" as "idle" | "requesting" | "recording" | "recorded",
+  blob: null as Blob | null,
+}));
 vi.mock("../../lib/use-audio-recorder", () => ({
   MAX_RECORDING_SEC: 180,
   useAudioRecorder: () => ({
-    status: "recorded",
+    status: recorder.status,
     blob: recorder.blob,
     elapsedSec: 10,
     level: 0,
     error: null,
     warning: null,
-    start: vi.fn(),
+    start: recorder.start,
     stop: vi.fn(),
     reset: recorder.reset,
   }),
@@ -42,6 +48,12 @@ vi.mock("../../lib/use-audio-recorder", () => ({
 beforeEach(() => {
   setLang("en");
   recorder.reset.mockReset();
+  recorder.start.mockReset();
+  recorder.status = "recorded";
+  recorder.blob = defaultBlob;
+  vi.mocked(wav.decodeRecording).mockReset().mockResolvedValue({ duration: 10 } as AudioBuffer);
+  vi.mocked(wav.normalizeForStorage).mockReset();
+  vi.mocked(wav.encodeWav).mockReset();
   vi.mocked(api.listAudioSketches).mockReset().mockResolvedValue([]);
   vi.mocked(api.attachAudioSketch).mockReset().mockResolvedValue({} as never);
   vi.mocked(api.deleteAudioSketch).mockReset().mockResolvedValue(undefined as never);
@@ -276,5 +288,85 @@ describe("FE-SKT-01 AudioSketchPanel (trim, attach, discard, list)", () => {
     expect(resampleSpy).toHaveBeenCalledTimes(2);
     expect(inferenceSpy).toHaveBeenCalledTimes(2);
     expect(extractSpy).toHaveBeenCalled();
+  });
+});
+
+describe("Audio file upload", () => {
+  beforeEach(() => {
+    recorder.status = "idle";
+    recorder.blob = null;
+  });
+
+  it("decodes an uploaded audio file into review mode, supports Transcribe to MIDI, and attaches as WAV", async () => {
+    const resampleSpy = vi
+      .spyOn(audioToMidi, "resampleAudioForBasicPitch")
+      .mockResolvedValue({ duration: 10, sampleRate: 22050, numberOfChannels: 1, length: 220500 } as AudioBuffer);
+    const inferenceSpy = vi
+      .spyOn(audioToMidi, "runBasicPitchInference")
+      .mockResolvedValue({ frames: [[0.5]], onsets: [[0.6]], contours: [[0.1]] });
+    vi.spyOn(audioToMidi, "extractMidiNotesFromFrames").mockReturnValue([
+      { id: "n-up", pitch: 64, start: 0, duration: 240, velocity: 95 },
+    ]);
+    stubUpload();
+    const onCreateMidiTrack = vi.fn();
+
+    render(<AudioSketchPanel projectId="p1" onCreateMidiTrack={onCreateMidiTrack} />);
+    const input = await screen.findByLabelText("Upload audio");
+    const file = new File(["audio-bytes"], "guitar-solo.mp3", { type: "audio/mpeg" });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await screen.findByText("Keeping 00:10 / 00:10");
+    expect((screen.getByRole("textbox", { name: "Sketch name" }) as HTMLInputElement).value).toBe("guitar-solo");
+
+    fireEvent.click(screen.getByTestId("transcribe-live-sketch"));
+    await screen.findByTestId("a2m-note-count");
+    expect(resampleSpy).toHaveBeenCalledTimes(1);
+    expect(inferenceSpy).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Add to Piano Roll" }));
+    expect(onCreateMidiTrack).toHaveBeenCalledWith({
+      name: "guitar-solo",
+      instrument: "Acoustic Grand Piano",
+      notes: [{ id: "n-up", pitch: 64, start: 0, duration: 240, velocity: 95 }],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Attach to the project" }));
+    await waitFor(() => expect(api.attachAudioSketch).toHaveBeenCalledTimes(1));
+    expect(api.attachAudioSketch).toHaveBeenCalledWith("p1", expect.objectContaining({ name: "guitar-solo" }));
+  });
+
+  it("rejects audio files longer than 3 minutes with an alert", async () => {
+    vi.mocked(wav.decodeRecording).mockResolvedValue({ duration: 210 } as AudioBuffer);
+    render(<AudioSketchPanel projectId="p1" />);
+    const input = await screen.findByLabelText("Upload audio");
+    const file = new File(["audio-bytes"], "long-song.wav", { type: "audio/wav" });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("03:30");
+    expect(alert.textContent).toContain("over the 3-minute limit");
+    expect(screen.queryByText("Trim the start/end, then attach")).toBeNull();
+  });
+
+  it("rejects files over 50MB without decoding", async () => {
+    render(<AudioSketchPanel projectId="p1" />);
+    const input = await screen.findByLabelText("Upload audio");
+    const huge = new File(["x"], "huge.wav", { type: "audio/wav" });
+    Object.defineProperty(huge, "size", { value: 51 * 1024 * 1024 });
+    fireEvent.change(input, { target: { files: [huge] } });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("over 50MB");
+    expect(wav.decodeRecording).not.toHaveBeenCalled();
+  });
+
+  it("shows an alert when decoding fails for an unreadable file", async () => {
+    vi.mocked(wav.decodeRecording).mockRejectedValue(new Error("bad header"));
+    render(<AudioSketchPanel projectId="p1" />);
+    const input = await screen.findByLabelText("Upload audio");
+    const corrupt = new File(["garbage"], "broken.mp3", { type: "audio/mpeg" });
+    fireEvent.change(input, { target: { files: [corrupt] } });
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't read this audio file");
   });
 });
