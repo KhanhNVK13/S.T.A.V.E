@@ -12,7 +12,10 @@ import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { UserThrottlerGuard } from './user-throttler.guard';
-import { setDevModeState } from '../../dev-mode/dev-mode.state';
+import {
+  resetDevModeState,
+  setDevModeState,
+} from '../../dev-mode/dev-mode.state';
 
 @Injectable()
 class FakeAuthGuard implements CanActivate {
@@ -54,7 +57,7 @@ describe('UserThrottlerGuard', () => {
   });
 
   afterEach(async () => {
-    setDevModeState(false);
+    resetDevModeState();
     await app.close();
   });
 
@@ -72,12 +75,21 @@ describe('UserThrottlerGuard', () => {
     );
     expect((await send('b')).status).toBe(201);
   });
-  it('dev mode lets every request through', async () => {
-    setDevModeState(true);
+  it('dev mode lets that account through and leaves the others limited', async () => {
+    setDevModeState('a', true);
     const server = app.getHttpServer();
     for (let i = 0; i < 5; i += 1) {
       const res = await request(server).post('/limited').set('x-user', 'a');
       expect(res.status).toBe(201);
     }
+    expect(
+      (await request(server).post('/limited').set('x-user', 'b')).status,
+    ).toBe(201);
+    expect(
+      (await request(server).post('/limited').set('x-user', 'b')).status,
+    ).toBe(201);
+    expect(
+      (await request(server).post('/limited').set('x-user', 'b')).status,
+    ).toBe(429);
   });
 });

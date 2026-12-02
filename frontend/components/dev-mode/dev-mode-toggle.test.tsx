@@ -6,6 +6,9 @@ import { DevModeProvider } from "../../context/dev-mode-context";
 import * as api from "../../lib/dev-mode-api";
 import { DevModeToggle } from "./dev-mode-toggle";
 
+let authUser: { id: string } | null = { id: "u1" };
+vi.mock("../../context/auth-context", () => ({ useAuth: () => ({ user: authUser }) }));
+vi.mock("../../lib/use-session-ready", () => ({ useSessionReady: () => authUser !== null }));
 vi.mock("../../lib/dev-mode-api", () => ({ getDevMode: vi.fn(), setDevMode: vi.fn() }));
 const getDevMode = vi.mocked(api.getDevMode);
 const setDevMode = vi.mocked(api.setDevMode);
@@ -21,6 +24,7 @@ function mount() {
 }
 
 beforeEach(() => {
+  authUser = { id: "u1" };
   setLang("en");
   getDevMode.mockReset().mockResolvedValue({ enabled: false });
   setDevMode.mockReset().mockImplementation(async (enabled) => ({ enabled }));
@@ -32,6 +36,14 @@ describe("FE-DEV-01 DevModeToggle", () => {
     getDevMode.mockResolvedValue({ enabled: true });
     mount();
     await waitFor(() => expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true"));
+  });
+
+  it("UTCID04 a signed-out visitor never loads or sees dev mode on", async () => {
+    authUser = null;
+    mount();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(getDevMode).not.toHaveBeenCalled();
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("false");
   });
 
   it("UTCID02 switching it on saves and updates the switch", async () => {
