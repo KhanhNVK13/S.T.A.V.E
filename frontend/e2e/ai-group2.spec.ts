@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { expect as baseExpect, test, type Page } from "@playwright/test";
+import { expect as baseExpect, test, type Browser, type Page } from "@playwright/test";
 import { admin } from "./support/auth-links";
 import { ensurePlans, httpStatus, person, type Person } from "./support/people";
 import { cleanupE2eUsers, loginThroughUi } from "./support/test-user";
@@ -20,6 +20,16 @@ function trackPerson(p: Person): Person {
 function trackProject(id: string): string {
   trackedProjectIds.add(id);
   return id;
+}
+
+async function openViContext(browser: Browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(() => {
+    if (!window.localStorage.getItem("stave-lang")) {
+      window.localStorage.setItem("stave-lang", "vi");
+    }
+  });
+  return ctx;
 }
 
 async function shot(page: Page, filename: string): Promise<void> {
@@ -364,7 +374,7 @@ test.describe("AI Group 2 live end-to-end showcase", () => {
       silenceDialog.getByRole("button", { name: "Thêm vào Piano Roll" }),
     ).toBeDisabled();
     await shot(page, "07-a2m-zero-notes-silence.png");
-    await silenceDialog.getByRole("button", { name: "Huỷ" }).click();
+    await silenceDialog.getByRole("button", { name: "Hủy" }).click();
 
     // 2. 52s audio -> capped to 45.0s with warning banner
     await sketchModal.getByTestId(`transcribe-sketch-${longTone.sketchId}`).click();
@@ -374,7 +384,7 @@ test.describe("AI Group 2 live end-to-end showcase", () => {
     });
     await expect(longDialog.getByText(/chỉ 45 giây đầu được phân tích/)).toBeVisible();
     await shot(page, "08-a2m-capped-45s.png");
-    await longDialog.getByRole("button", { name: "Huỷ" }).click();
+    await longDialog.getByRole("button", { name: "Hủy" }).click();
 
     // 3. 32-track limit -> disabled confirm + alert
     const maxTracks: SnapshotTrackInput[] = Array.from({ length: 32 }, (_, idx) => ({
@@ -513,7 +523,7 @@ test.describe("AI Group 2 live end-to-end showcase", () => {
     await shot(page, "10-sim-public-project-matches.png");
 
     // 11. Guest views Public A (works) + Owner views Private D (card hidden)
-    const guestCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const guestCtx = await openViContext(browser);
     const guestPage = await guestCtx.newPage();
     await guestPage.goto(`/projects/${pubA.id}`);
     const guestSimCard = guestPage.getByTestId("similar-projects-card");
@@ -531,7 +541,7 @@ test.describe("AI Group 2 live end-to-end showcase", () => {
     await guestCtx.close();
 
     // Owner views Private D -> no SimilarProjectsCard
-    const ownerCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const ownerCtx = await openViContext(browser);
     const ownerPage = await ownerCtx.newPage();
     await loginThroughUi(ownerPage, owner.user);
     await ownerPage.goto(`/projects/${privD.id}`);
@@ -753,7 +763,7 @@ test.describe("AI Group 2 live end-to-end showcase", () => {
     await shot(page, "20-ask-stave-plus-comments.png");
 
     // 21. Stranger STAVE+ user CANNOT see private collaborator comments via Ask STAVE
-    const strangerCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const strangerCtx = await openViContext(browser);
     const strangerPage = await strangerCtx.newPage();
     await loginThroughUi(strangerPage, stranger.user);
     await strangerPage.goto(`/projects/${project.id}`);

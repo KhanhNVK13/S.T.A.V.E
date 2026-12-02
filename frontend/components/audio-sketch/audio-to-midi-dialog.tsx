@@ -15,7 +15,7 @@ import {
   type RawBasicPitchFrames,
 } from "../../lib/audio-to-midi";
 import { pitchName } from "../../lib/midi-note-name";
-import { tNow } from "../../lib/i18n";
+import type { TKey } from "../../lib/i18n";
 import { useI18n } from "../../context/i18n-context";
 import { AiActionButton, AiBadge } from "../ai/ai-ui";
 import { Button } from "../ui/button";
@@ -64,6 +64,16 @@ export interface AudioToMidiDialogProps {
 
 type Phase = "preparing" | "analyzing" | "ready" | "error";
 
+function mapAudioToMidiErrorKey(err: unknown): TKey {
+  if (!(err instanceof Error)) return "a2m.errorGeneric";
+  if (err.message === "Audio segment is empty.") return "a2m.errorEmpty";
+  if (/^Failed to fetch audio\b/.test(err.message)) return "a2m.errorFetch";
+  if (err.message === "AudioContext is unavailable in this browser.") {
+    return "a2m.errorNoAudioContext";
+  }
+  return "a2m.errorGeneric";
+}
+
 export function AudioToMidiDialog(props: AudioToMidiDialogProps) {
   if (!props.open) return null;
   const sourceKey = props.sketch
@@ -93,7 +103,7 @@ function AudioToMidiDialogBody({
 
   const [phase, setPhase] = useState<Phase>("preparing");
   const [progress, setProgress] = useState(0);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<TKey | null>(null);
   const [rawFrames, setRawFrames] = useState<RawBasicPitchFrames | null>(null);
   const [analyzedSec, setAnalyzedSec] = useState(0);
   const [wasCapped, setWasCapped] = useState(false);
@@ -122,12 +132,16 @@ function AudioToMidiDialogBody({
 
         if (!sourceBuffer) {
           if (!sketch?.playbackUrl) {
-            await Promise.reject(new Error(tNow("a2m.noPlayback")));
+            if (!cancelled) {
+              setErrorKey("a2m.noPlayback");
+              setPhase("error");
+            }
+            return;
           }
-          sourceBuffer = await fetchAndDecodeAudio(sketch!.playbackUrl!);
+          sourceBuffer = await fetchAndDecodeAudio(sketch.playbackUrl);
           if (cancelled) return;
-          startSec = sketch!.trim_start_sec;
-          endSec = sketch!.trim_end_sec ?? sourceBuffer.duration;
+          startSec = sketch.trim_start_sec;
+          endSec = sketch.trim_end_sec ?? sourceBuffer.duration;
         }
 
         const range = computeTranscribeRange(sourceBuffer.duration, startSec, endSec);
@@ -150,8 +164,7 @@ function AudioToMidiDialogBody({
         setPhase("ready");
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error && err.message ? err.message : tNow("a2m.errorGeneric");
-        setErrorMessage(msg);
+        setErrorKey(mapAudioToMidiErrorKey(err));
         setPhase("error");
       }
     })();
@@ -184,7 +197,7 @@ function AudioToMidiDialogBody({
   }, [notes]);
 
   function handleRetry() {
-    setErrorMessage(null);
+    setErrorKey(null);
     setProgress(0);
     setPhase("preparing");
     setAttempt((n) => n + 1);
@@ -253,8 +266,8 @@ function AudioToMidiDialogBody({
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div className="space-y-1">
               <p className="font-semibold">{t("a2m.errorGeneric")}</p>
-              {errorMessage && errorMessage !== t("a2m.errorGeneric") && (
-                <p className="text-xs text-danger/90">{errorMessage}</p>
+              {errorKey && errorKey !== "a2m.errorGeneric" && (
+                <p className="text-xs text-danger/90">{t(errorKey)}</p>
               )}
             </div>
           </div>

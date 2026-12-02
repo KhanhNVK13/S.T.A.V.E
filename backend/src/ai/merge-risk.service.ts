@@ -282,8 +282,11 @@ export class MergeRiskService {
       );
       if (!text) return null;
       // Gộp về một dòng và cắt độ dài để giao diện hiển thị gọn.
-      const cleaned = text.replace(/\s+/g, ' ').trim();
-      return cleaned ? cleaned.slice(0, 400) : null;
+      const cleaned = text
+        .replace(/["“”«»]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return cleaned ? cleaned.slice(0, 400).trim() : null;
     } catch (error) {
       this.logger.warn(
         `Merge-risk explanation failed: ${error instanceof Error ? error.message : String(error)}`,

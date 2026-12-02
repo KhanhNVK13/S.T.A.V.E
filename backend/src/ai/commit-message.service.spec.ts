@@ -145,6 +145,8 @@ describe('BE-AIX-05 CommitMessageService.suggest', () => {
 
     const [prompt] = gemini.mock.calls[0];
     expect(prompt.startsWith('Bạn viết lời nhắn commit')).toBe(true);
+    expect(prompt).toContain('SỐ NỐT NHẠC MIDI');
+    expect(prompt).toContain('KHÔNG dịch "notes" là "ghi chú"');
     const json = prompt.slice(prompt.lastIndexOf(' {'));
     const summary = JSON.parse(json) as Record<string, unknown>;
     // Only counts + track names + bars + tempo. n2 (on the new track) is
