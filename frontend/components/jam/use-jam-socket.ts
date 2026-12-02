@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useDevMode } from "../../context/dev-mode-context";
 import { io, type Socket } from "socket.io-client";
 import type {
   JamActivityItem,
@@ -130,7 +131,9 @@ export function useJamSocket(eventId: string | null): UseJamSocketResult {
   // The deadline the local cooldown countdown ticks down to (2.1: the client
   // owns the display of 2.E1 rejections between server pings).
   const cooldownUntilRef = useRef(0);
-  const [cooldownSec, setCooldownSec] = useState(5);
+  const [serverCooldownSec, setCooldownSec] = useState(5);
+  const { enabled: devMode } = useDevMode();
+  const cooldownSec = devMode ? 0 : serverCooldownSec;
 
   // Resolve the caller's Supabase user id once so event handlers can compare
   // against it (the socket handshake already knows who we are server-side; the

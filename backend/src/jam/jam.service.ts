@@ -43,6 +43,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 import { SUPABASE_ADMIN_CLIENT } from '../supabase/supabase.constants';
 import type { JamEventQueryDto } from './dto/jam-event-query.dto';
+import { isDevModeEnabled } from '../dev-mode/dev-mode.state';
 
 /** Raw row of `public.jam_events` (snake_case, as stored in Postgres). */
 export interface JamEventRow {
@@ -1389,6 +1390,7 @@ export class JamService {
 
   /** Cooldown in force for an event: its own value, else the platform default. */
   cooldownSec(row: JamEventRow): number {
+    if (isDevModeEnabled()) return 0;
     return row.edit_cooldown_sec ?? JamService.DEFAULT_COOLDOWN_SEC;
   }
 
@@ -1897,6 +1899,47 @@ export class JamService {
     return this.toPublicEvent(row);
   }
 
+  async startEventNow(adminId: string, eventId: string): Promise<JamEvent> {
+    if (!isDevModeEnabled()) {
+      throw new ForbiddenException('Dev mode is off');
+    }
+    const row = await this.loadEvent(eventId);
+    await this.ensureStatus(row);
+    if (row.status !== 'scheduled') {
+      throw new BadRequestException('Only scheduled events can be started');
+    }
+    const { data: live, error: liveError } = await this.supabase
+      .from('jam_events')
+      .select('id')
+      .eq('status', 'active')
+      .neq('id', eventId)
+      .limit(1);
+    if (liveError) {
+      throw new InternalServerErrorException('Could not start the event');
+    }
+    if ((live ?? []).length > 0) {
+      throw new ConflictException('Another event is already running');
+    }
+    const nowIso = new Date().toISOString();
+    const { error } = await this.supabase
+      .from('jam_events')
+      .update({ scheduled_start_at: nowIso, updated_at: nowIso })
+      .eq('id', eventId);
+    if (error) {
+      throw new InternalServerErrorException('Could not start the event');
+    }
+    row.scheduled_start_at = nowIso;
+    row.updated_at = nowIso;
+    await this.ensureStatus(row);
+    await this.writeJamAuditLog(
+      adminId,
+      'jam.start',
+      eventId,
+      `Started "${row.name}" now (dev mode)`,
+    );
+    return this.getEventById(eventId);
+  }
+
   /**
    * UC-94 (`DELETE /admin/jam/events/:id`) — cancel a NOT-YET-STARTED event.
    * An active or ended jam cannot be cancelled (use "end now" for a running
@@ -2162,7 +2205,7 @@ export class JamService {
   /** One `admin_audit_log` row per admin action on a jam event. */
   private async writeJamAuditLog(
     adminId: string,
-    action: 'jam.configure' | 'jam.cancel' | 'jam.end',
+    action: 'jam.configure' | 'jam.cancel' | 'jam.end' | 'jam.start',
     eventId: string,
     reason: string,
   ): Promise<void> {

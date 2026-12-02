@@ -12,6 +12,7 @@ import { isDialogOpen, useDialog } from "../../lib/use-dialog";
 import { LanguageSwitch } from "../language-switch";
 import { useUnreadNotificationCount } from "../notification-bell";
 import { Avatar } from "../ui/avatar";
+import { DevModeToggle } from "../dev-mode/dev-mode-toggle";
 import { Logo } from "../ui/logo";
 import { MainRegion } from "./main-region";
 import {
@@ -259,6 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {user && <Avatar id={user.id} label={displayLabel} imageUrl={profile?.avatar_url} />}
             <span className="truncate text-sm font-medium">{displayLabel}</span>
           </div>
+          {isAdmin && <DevModeToggle />}
           <button
             type="button"
             onClick={() => {
