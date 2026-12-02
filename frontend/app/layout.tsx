@@ -6,6 +6,7 @@ import { AuthProvider } from "../context/auth-context";
 import { AccountLanguageSync } from "../components/account-language-sync";
 import { TermsGate } from "../components/terms-gate";
 import { ThemeProvider } from "../context/theme-context";
+import { DevModeProvider } from "../context/dev-mode-context";
 import { I18nProvider } from "../context/i18n-context";
 import { ShellSwitch } from "../components/shell/shell-switch";
 import { FlashToastHost } from "../components/flash-toast";
@@ -49,10 +50,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <AccountLanguageSync />
               <TermsGate />
               <ThemeProvider>
-                <SpaceBackdrop />
-                <SkipLink />
-                <ShellSwitch>{children}</ShellSwitch>
-                <FlashToastHost />
+                <DevModeProvider>
+                  <SpaceBackdrop />
+                  <SkipLink />
+                  <ShellSwitch>{children}</ShellSwitch>
+                  <FlashToastHost />
+                </DevModeProvider>
               </ThemeProvider>
             </AuthProvider>
           </I18nProvider>

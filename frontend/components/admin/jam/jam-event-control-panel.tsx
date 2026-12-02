@@ -11,6 +11,9 @@ import { EmptyState } from "../../ui/empty-state";
 import { formatDateTime } from "../../../lib/format-date";
 import { EndJamConfirmModal } from "./end-jam-confirm-modal";
 import { useI18n } from "../../../context/i18n-context";
+import { useDevMode } from "../../../context/dev-mode-context";
+import { startJamEventNow } from "../../../lib/dev-mode-api";
+import { apiErrorMessage } from "../../../lib/error-message";
 import { tNow } from "../../../lib/i18n";
 
 export function JamStatusBadge({ status }: { status: JamEventStatus }) {
@@ -35,6 +38,8 @@ export interface JamEventControlPanelProps {
   loading: boolean;
   /** Sự kiện vừa được kết thúc thành công → toast. */
   onEnded: (eventId: string) => void;
+  /** Dev mode: the event was started early, reload it. */
+  onStarted?: () => void;
 }
 
 /**
@@ -48,9 +53,26 @@ export function JamEventControlPanel({
   onRetry,
   loading,
   onEnded,
+  onStarted,
 }: JamEventControlPanelProps) {
   const { t } = useI18n();
+  const { enabled: devMode } = useDevMode();
   const [confirming, setConfirming] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
+
+  async function startNow(id: string) {
+    setStarting(true);
+    setStartError(null);
+    try {
+      await startJamEventNow(id);
+      onStarted?.();
+    } catch (err) {
+      setStartError(apiErrorMessage(err, t("dev.startError")));
+    } finally {
+      setStarting(false);
+    }
+  }
   const canEnd =
     event !== null &&
     (event.status === "active" || event.status === "scheduled");
@@ -113,12 +135,24 @@ export function JamEventControlPanel({
               <p className="mt-1 text-sm text-muted">{event.description}</p>
             )}
           </div>
-          {canEnd && (
-            <Button variant="danger" onClick={() => setConfirming(true)}>
-              {t("aj.endEvent")}
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {devMode && event.status === "scheduled" && (
+              <Button variant="secondary" disabled={starting} onClick={() => void startNow(event.id)}>
+                {starting ? t("dev.starting") : t("dev.startNow")}
+              </Button>
+            )}
+            {canEnd && (
+              <Button variant="danger" onClick={() => setConfirming(true)}>
+                {t("aj.endEvent")}
+              </Button>
+            )}
+          </div>
         </div>
+        {startError && (
+          <p role="alert" className="text-sm text-danger">
+            {startError}
+          </p>
+        )}
 
         <dl className="grid gap-3 text-[13px] sm:grid-cols-2">
           <div>

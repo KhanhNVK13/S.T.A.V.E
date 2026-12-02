@@ -27,6 +27,7 @@ import { CommentsModule } from './comments/comments.module';
 import { JamModule } from './jam/jam.module';
 import { AiModule } from './ai/ai.module';
 import { PlatformSettingsModule } from './platform-settings/platform-settings.module';
+import { DevModeModule } from './dev-mode/dev-mode.module';
 import { BillingModule } from './billing/billing.module';
 import { CustomThemesModule } from './custom-themes/custom-themes.module';
 import { ReportsModule } from './reports/reports.module';
@@ -67,6 +68,7 @@ import { ActivityLogModule } from './activity-log/activity-log.module';
     JamModule,
     AiModule,
     PlatformSettingsModule,
+    DevModeModule,
     BillingModule.register(),
     CustomThemesModule,
     ReportsModule,
