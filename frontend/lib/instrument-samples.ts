@@ -20,6 +20,8 @@
  * changes needed.
  */
 
+import { isDrumKitInstrument } from "@stave/shared-types";
+
 // Every instrument's sample set uses this same 88-note file naming (flats,
 // not sharps — matches the source repo's convention; Tone.js's note parser
 // accepts either).
@@ -85,6 +87,10 @@ export function getInstrumentSamplerOptions(instrument: string | null): Instrume
   const urls: Record<string, string> = {};
   for (const note of SAMPLE_NOTES) urls[note] = `${note}.mp3`;
   return { urls, baseUrl: `/instruments/${slug}/` };
+}
+
+export function hasInstrumentSamples(instrument: string): boolean {
+  return isDrumKitInstrument(instrument) || Object.hasOwn(INSTRUMENT_SAMPLE_SLUGS, instrument);
 }
 
 export async function probeInstrumentSamples(instrument: string): Promise<boolean> {

@@ -12,6 +12,7 @@ import { Throttle, ThrottlerModule } from '@nestjs/throttler';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { UserThrottlerGuard } from './user-throttler.guard';
+import { setDevModeState } from '../../dev-mode/dev-mode.state';
 
 @Injectable()
 class FakeAuthGuard implements CanActivate {
@@ -53,6 +54,7 @@ describe('UserThrottlerGuard', () => {
   });
 
   afterEach(async () => {
+    setDevModeState(false);
     await app.close();
   });
 
@@ -69,5 +71,13 @@ describe('UserThrottlerGuard', () => {
       'Too many requests, please try again later',
     );
     expect((await send('b')).status).toBe(201);
+  });
+  it('dev mode lets every request through', async () => {
+    setDevModeState(true);
+    const server = app.getHttpServer();
+    for (let i = 0; i < 5; i += 1) {
+      const res = await request(server).post('/limited').set('x-user', 'a');
+      expect(res.status).toBe(201);
+    }
   });
 });

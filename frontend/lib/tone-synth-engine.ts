@@ -29,6 +29,7 @@ import type { DraftNote, DraftTrack } from "@stave/shared-types";
 import { getOscillatorType } from "./instrument-waveform";
 import { getInstrumentSamplerOptions } from "./instrument-samples";
 import { loadSampleBuffer, releaseSampleOwner } from "./sample-buffer-cache";
+import { recordTrackLoad } from "./sample-load-timing";
 import { SoundFontKitVoice } from "./soundfont-kit";
 
 export function noteToFrequency(pitch: number): number {
@@ -278,7 +279,12 @@ export async function prepareVoices(
     }
     if (cached) disposeTrackVoice(cached.voice); // instrument changed since last use
 
+    const startedAt = performance.now();
     const { voice, ready } = createTrackVoiceWithReady(track, destination, pitches);
+    const sampled = voice.kit !== null || voice.loadPitches !== undefined;
+    void ready
+      .then(() => recordTrackLoad(track.id, { instrument: track.instrument, sampled, ms: performance.now() - startedAt }))
+      .catch(() => {});
     cache.set(track.id, { voice, instrument: track.instrument, ready });
     active.set(track.id, voice);
     pendingLoads.push(ready);

@@ -116,6 +116,7 @@ function AdminJamEventContent({
           }
           loadError={renderError(loadError)}
           onRetry={() => void load()}
+          onStarted={() => void load()}
           loading={loadingEvent}
           onEnded={handleEnded}
         />

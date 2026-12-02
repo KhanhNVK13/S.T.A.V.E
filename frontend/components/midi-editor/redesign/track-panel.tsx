@@ -8,9 +8,12 @@
  */
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { DraftTrack } from "@stave/shared-types";
 import { GM_INSTRUMENTS } from "../../../lib/instruments";
+import { hasInstrumentSamples } from "../../../lib/instrument-samples";
+import { getTrackLoad, subscribeTrackLoads, trackLoadsVersion } from "../../../lib/sample-load-timing";
+import { useDevMode } from "../../../context/dev-mode-context";
 import { DC, DC_SIZE } from "./tokens";
 import { TRACK_COLOR_PALETTE } from "../../../lib/track-colors";
 import { useI18n } from "../../../context/i18n-context";
@@ -56,6 +59,8 @@ export function TrackPanel({
   const [openInstrumentFor, setOpenInstrumentFor] = useState<string | null>(null);
   // Tìm nhạc cụ — 128 nhạc cụ cuộn tay trong hộp nhỏ rất mất thời gian; lọc
   // theo tên/nhóm nhạc cụ khi gõ. Xoá khi đóng/mở lại dropdown.
+  const { enabled: devMode } = useDevMode();
+  useSyncExternalStore(subscribeTrackLoads, trackLoadsVersion, () => 0);
   const [instrumentSearch, setInstrumentSearch] = useState("");
   const instrumentSearchRef = useRef<HTMLInputElement>(null);
   const [openColorFor, setOpenColorFor] = useState<string | null>(null);
@@ -227,11 +232,33 @@ export function TrackPanel({
                     setInstrumentSearch("");
                     setOpenInstrumentFor(openInstrumentFor === track.id ? null : track.id);
                   }}
-                  title={track.instrument ?? t("tp.assign")}
-                  style={styles.instrumentChip}
+                  title={
+                    track.instrument && !hasInstrumentSamples(track.instrument)
+                      ? `${track.instrument} · ${t("tp.noSample")}`
+                      : (track.instrument ?? t("tp.assign"))
+                  }
+                  style={{
+                    ...styles.instrumentChip,
+                    ...(track.instrument && !hasInstrumentSamples(track.instrument) ? styles.noSampleText : {}),
+                  }}
                 >
                   {track.instrument ?? t("tp.noInstrument")}
                 </button>
+                {devMode && (
+                  <div style={styles.devRow}>
+                    <span style={hasInstrumentSamples(track.instrument ?? "") ? styles.devSampled : styles.devSynth}>
+                      {track.instrument && hasInstrumentSamples(track.instrument) ? t("dev.sampled") : t("dev.synth")}
+                    </span>
+                    <span>
+                      {(() => {
+                        const load = getTrackLoad(track.id);
+                        return load && load.instrument === track.instrument
+                          ? t("dev.loadTime", { ms: Math.round(load.ms) })
+                          : t("dev.notLoaded");
+                      })()}
+                    </span>
+                  </div>
+                )}
 
                 {/* Hàng 3 — VOL (mockup dòng 216–223) */}
                 <div style={styles.volRow} onClick={(e) => e.stopPropagation()}>
@@ -296,6 +323,7 @@ export function TrackPanel({
                         ✕
                       </button>
                     </div>
+                    <div style={styles.noSampleLegend}>{t("tp.noSampleLegend")}</div>
                     <div style={styles.instrumentSearchWrap}>
                       <input
                         autoComplete="off"
@@ -342,12 +370,17 @@ export function TrackPanel({
                                 onAssignInstrument(track.id, inst.name);
                                 setOpenInstrumentFor(null);
                               }}
+                              title={hasInstrumentSamples(inst.name) ? undefined : t("tp.noSample")}
                               style={{
                                 ...styles.instrumentOption,
+                                ...(hasInstrumentSamples(inst.name) ? {} : styles.noSampleText),
                                 ...(track.instrument === inst.name ? styles.instrumentOptionActive : {}),
                               }}
                             >
                               {inst.name}
+                              {!hasInstrumentSamples(inst.name) && (
+                                <span style={styles.srOnly}> ({t("tp.noSample")})</span>
+                              )}
                             </button>
                           ))}
                       </div>
@@ -629,6 +662,19 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: "pointer",
   },
   instrumentOptionActive: { background: DC.accentSoft, color: DC.accent, fontWeight: 600 },
+  noSampleText: { color: DC.danger },
+  devRow: { display: "flex", gap: 8, alignItems: "center", fontSize: 11, color: DC.textMuted, fontFamily: DC.mono },
+  devSynth: { color: DC.danger, fontWeight: 600 },
+  devSampled: { color: DC.textMuted, fontWeight: 600 },
+  noSampleLegend: { padding: "6px 16px 0", fontSize: 12, color: DC.danger },
+  srOnly: {
+    position: "absolute",
+    width: 1,
+    height: 1,
+    overflow: "hidden",
+    clip: "rect(0 0 0 0)",
+    whiteSpace: "nowrap",
+  },
   colorGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(6, 1fr)",

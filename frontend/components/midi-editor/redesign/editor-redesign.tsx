@@ -90,6 +90,8 @@ import type { SaveStatus } from "../midi-editor";
 import { DC, DC_SIZE } from "./tokens";
 import { useI18n } from "../../../context/i18n-context";
 import { getLang, type TKey } from "../../../lib/i18n";
+import { DevDiagnostics } from "../../dev-mode/dev-diagnostics";
+import { useDevMode } from "../../../context/dev-mode-context";
 
 const NARROW_QUERY = "(max-width: 767px)";
 const TIP_KEY = "stave-editor-help-tip-dismissed";
@@ -236,6 +238,7 @@ export function EditorRedesign(props: EditorRedesignProps) {
   } = props;
 
   const canStop = isPlaying || isPaused;
+  const { enabled: devMode } = useDevMode();
   const [showExportAudio, setShowExportAudio] = useState(false);
   // UC-53: trigger theo SRS là "User selects 'Audio sketch' in the MIDI Editor".
   const [showAudioSketch, setShowAudioSketch] = useState(false);
@@ -1070,6 +1073,8 @@ export function EditorRedesign(props: EditorRedesignProps) {
         </div>
 
       </div>
+
+      {devMode && <DevDiagnostics noteCount={notes.length} trackCount={tracks.length} />}
 
       {/* ── Body 3 cột (mockup dòng 201–307) ───────────────────── */}
       <div style={styles.body}>

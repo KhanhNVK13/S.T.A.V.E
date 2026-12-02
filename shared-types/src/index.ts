@@ -500,6 +500,7 @@ export type * from "./comments";
 export type * from "./jam";
 export * from "./billing.ts";
 export * from "./copyright.ts";
+export * from "./dev-mode.ts";
 export type * from "./storage-usage";
 
 export const ACTIVITY_TYPES = [

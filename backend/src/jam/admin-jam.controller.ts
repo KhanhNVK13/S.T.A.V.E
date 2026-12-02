@@ -141,6 +141,16 @@ export class AdminJamController {
     return { success: true, message: 'Cancelled' };
   }
 
+  /** POST /admin/jam-events/:id/start — start a scheduled event now (dev mode). */
+  @Post('jam-events/:id/start')
+  @HttpCode(HttpStatus.OK)
+  startNow(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', eventIdPipe) id: string,
+  ): Promise<JamEvent> {
+    return this.jamService.startEventNow(req.user.id, id);
+  }
+
   /** POST /admin/jam-events/:id/end — force-end live event (UC-95). */
   @Post('jam-events/:id/end')
   @HttpCode(HttpStatus.OK)

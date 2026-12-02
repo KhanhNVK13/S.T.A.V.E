@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { isDevModeEnabled } from '../dev-mode/dev-mode.state';
 
 export interface AiRateLimit {
   /** Maximum calls allowed within the window. */
@@ -29,6 +30,7 @@ export class AiRateLimiter {
    * `config` lets callers override the limit/window per feature.
    */
   tryConsume(userId: string, config: Partial<AiRateLimit> = {}): boolean {
+    if (isDevModeEnabled()) return true;
     const { limit, windowMs } = { ...AiRateLimiter.DEFAULTS, ...config };
     const now = Date.now();
     const bucket = (this.calls.get(userId) ?? []).filter(
