@@ -6,7 +6,7 @@ export const ai2AskEn = {
   "askAi.loadingAccess": "Checking STAVE+ access…",
   "askAi.accessLoadFail": "Could not verify your subscription status.",
   "askAi.gateTitle": "Ask questions about your project's history and theory",
-  "askAi.gateDesc": "Ask STAVE answers factual questions from branch comparisons, commit history, chord progressions, and collaborator notes — strictly read-only, without editing any music.",
+  "askAi.gateDesc": "Ask STAVE answers factual questions from branch comparisons, commit history, chord progressions, and collaborator comments — strictly read-only, without editing any music.",
   "askAi.upgrade": "Upgrade to STAVE+",
   "askAi.inputLabel": "Ask a question about this project",
   "askAi.placeholder": "e.g. Compare main and chorus-v2, or chords in bars 1–16…",
@@ -31,7 +31,7 @@ export const ai2AskEn = {
 } as const satisfies Record<string, string>;
 
 export const ai2AskVi: Record<keyof typeof ai2AskEn, string> = {
-  "bill.feature.ask_stave": "Hỏi đáp lịch sử dự án (Ask STAVE)",
+  "bill.feature.ask_stave": "Hỏi đáp lịch sử & nhạc lý dự án (Ask STAVE)",
   "askAi.title": "Ask STAVE",
   "askAi.stavePlus": "STAVE+",
   "askAi.subtitle": "Hỏi đáp chỉ đọc dựa trên so sánh nhánh, commit, nhạc lý và bình luận.",

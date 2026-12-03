@@ -20,10 +20,13 @@ const SUGGESTION_MAX_LENGTH = 200;
 const COMMIT_MESSAGE_PROMPTS: Record<SuggestionLang, string> = {
   vi:
     'Bạn viết lời nhắn commit cho một dự án nhạc MIDI. Dưới đây là tóm tắt thay đổi dạng JSON. ' +
+    'Trong JSON bên dưới, notesAdded, notesRemoved và notesModified đều là SỐ NỐT NHẠC MIDI ' +
+    '(tuyệt đối KHÔNG dịch "notes" là "ghi chú", phải dùng "nốt" hoặc "nốt nhạc"), còn barsRange là phạm vi ô nhịp. ' +
     'Hãy viết đúng một câu tiếng Việt, tối đa 80 ký tự, ở thì hiện tại, không dùng dấu ngoặc kép, ' +
     'không giải thích thêm và không thêm chi tiết nào không có trong dữ liệu. ',
   en:
-    'You write a commit message for a MIDI music project. Below is a JSON summary of the changes. ' +
+    'You write a commit message for a MIDI music project. Below is a JSON summary of the changes ' +
+    '(notesAdded, notesRemoved, and notesModified count MIDI musical notes; barsRange is the bar range). ' +
     'Write exactly one English sentence of at most 80 characters, in the imperative mood, without quotation marks, ' +
     'with no extra explanation and no detail that is not in the data. ',
 };

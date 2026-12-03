@@ -87,12 +87,12 @@ function Harness({
 }
 
 describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", () => {
-  it("không tự gọi AI khi hộp mở; chỉ gọi khi người dùng bấm nút Gợi ý bởi AI", async () => {
+  it("không tự gọi AI khi hộp mở; chỉ gọi khi người dùng bấm nút Gợi ý bằng AI", async () => {
     const onSuggest = vi.fn().mockResolvedValue(SUGGESTION);
     render(<Harness onSuggest={onSuggest} />);
 
     expect(onSuggest).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
 
     await waitFor(() => expect(onSuggest).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByText(/Gợi ý bởi AI\./)).toBeTruthy());
@@ -107,7 +107,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
     const onSuggest = vi.fn().mockResolvedValue(SUGGESTION);
     render(<Harness onSuggest={onSuggest} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
     await waitFor(() =>
       expect(
         (screen.getByLabelText("Nội dung commit") as HTMLTextAreaElement).value,
@@ -128,7 +128,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
       .mockResolvedValueOnce("Gợi ý 2");
     render(<Harness onSuggest={onSuggest} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
     await waitFor(() =>
       expect(
         (screen.getByLabelText("Nội dung commit") as HTMLTextAreaElement).value,
@@ -148,7 +148,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
     const onSuggest = vi.fn().mockRejectedValue(new Error("no api key"));
     render(<Harness onSuggest={onSuggest} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
     await waitFor(() => expect(onSuggest).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(screen.getByText(/Chưa lấy được gợi ý từ AI/i)).toBeTruthy(),
@@ -168,7 +168,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
     const onSuggest = vi.fn().mockResolvedValue(null);
     render(<Harness onSuggest={onSuggest} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
     await waitFor(() => expect(onSuggest).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(screen.getByText(/Chưa lấy được gợi ý từ AI/i)).toBeTruthy(),
@@ -187,7 +187,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
     });
     const { unmount } = render(<Harness onSuggest={onSuggest} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bởi AI/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Gợi ý bằng AI/i }));
     await waitFor(() => expect(onSuggest).toHaveBeenCalledTimes(1));
     unmount();
     expect(captured!.aborted).toBe(true);
@@ -198,7 +198,7 @@ describe("CommitDialog — gợi ý commit message bằng AI theo nút bấm", (
     render(<Harness onSuggest={onSuggest} aiEnabled={false} headSnapshot={null} />);
 
     expect(screen.getByText(/Bản ghi phiên bản đầu tiên/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Gợi ý bởi AI/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Gợi ý bằng AI/i })).toBeNull();
     expect(onSuggest).not.toHaveBeenCalled();
   });
 });

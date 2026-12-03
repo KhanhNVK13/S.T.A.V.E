@@ -73,6 +73,20 @@ describe('parseExploreQueryRuleBased', () => {
     expect(res.mode).toBeNull();
     expect(res.search).toBe('starlight nocturne');
   });
+
+  it('does not falsely match Vietnamese words trong, sao, or thu as instruments or minor mode', () => {
+    const trongRes = parseExploreQueryRuleBased('piano trong mưa', 'vi');
+    expect(trongRes.instruments).toEqual(['Acoustic Grand Piano']);
+    expect(trongRes.search).toBe('mưa');
+
+    const saoRes = parseExploreQueryRuleBased('ngôi sao', 'vi');
+    expect(saoRes.instruments).toEqual([]);
+    expect(saoRes.search).toBe('ngôi sao');
+
+    const thuRes = parseExploreQueryRuleBased('mùa thu', 'vi');
+    expect(thuRes.mode).toBeNull();
+    expect(thuRes.search).toBe('mùa thu');
+  });
 });
 
 describe('parseExploreAiJson', () => {

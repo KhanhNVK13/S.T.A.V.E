@@ -200,7 +200,8 @@ describe("AudioToMidiDialog", () => {
     );
 
     expect(await screen.findByRole("alert")).toBeTruthy();
-    expect(screen.getByText("Model failed")).toBeTruthy();
+    expect(screen.getByText("Couldn't transcribe this audio sketch.")).toBeTruthy();
+    expect(screen.queryByText("Model failed")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
@@ -209,5 +210,30 @@ describe("AudioToMidiDialog", () => {
     expect(
       (screen.getByRole("button", { name: "Add to Piano Roll" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it("maps known audio-to-midi errors to localized Vietnamese messages without leaking raw err.message", async () => {
+    setLang("vi");
+    vi.mocked(audioToMidi.fetchAndDecodeAudio).mockRejectedValueOnce(
+      new Error("Failed to fetch audio (404)"),
+    );
+
+    render(
+      <AudioToMidiDialog
+        open
+        onClose={vi.fn()}
+        sketch={fakeSketch()}
+        tempo={120}
+        ppq={480}
+        canAddTrack
+        defaultTrackName="Hum hook"
+        onConfirm={vi.fn()}
+      />,
+    );
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Không thể chuyển đoạn âm thanh này sang MIDI.");
+    expect(alert.textContent).toContain("Không thể tải tệp âm thanh để chuyển sang MIDI.");
+    expect(alert.textContent).not.toContain("Failed to fetch audio");
   });
 });

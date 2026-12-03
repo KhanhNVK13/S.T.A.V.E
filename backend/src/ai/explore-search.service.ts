@@ -70,8 +70,7 @@ const INSTRUMENT_ALIASES: Array<{ pattern: RegExp; gmName: string }> = [
   },
   { pattern: /orchestra(?:l)?(?: drum)? kit/giu, gmName: 'Orchestra Drum Kit' },
   {
-    pattern:
-      /(?:drum kit|drums|drum|bộ trống|bo trong|trống|trong|percussion)/giu,
+    pattern: /(?:drum kit|drums|drum|bộ trống|bo trong|trống|percussion)/giu,
     gmName: 'Standard Drum Kit',
   },
   { pattern: /(?:trumpet|kèn trumpet)/giu, gmName: 'Trumpet' },
@@ -80,7 +79,7 @@ const INSTRUMENT_ALIASES: Array<{ pattern: RegExp; gmName: string }> = [
   { pattern: /(?:saxophone|sax)/giu, gmName: 'Alto Sax' },
   { pattern: /clarinet/giu, gmName: 'Clarinet' },
   { pattern: /oboe/giu, gmName: 'Oboe' },
-  { pattern: /(?:flute|sáo|sao)/giu, gmName: 'Flute' },
+  { pattern: /(?:flute|sáo|sao truc)/giu, gmName: 'Flute' },
   { pattern: /(?:harp|đàn hạc|dan hac)/giu, gmName: 'Orchestral Harp' },
   { pattern: /organ/giu, gmName: 'Drawbar Organ' },
   { pattern: /(?:choir|hợp xướng|hop xuong)/giu, gmName: 'Choir Aahs' },
@@ -138,7 +137,7 @@ const BOUNDARY_START = '(?:^|[\\s,.;:!?/()[\\]"\'])';
 const BOUNDARY_END = '(?=$|[\\s,.;:!?/()[\\]"\'])';
 
 const MINOR_TERMS =
-  '(?:minor|giọng thứ|giong thu|thứ|thu|buồn|buon|sad|melancholy|melancholic|dark|somber)';
+  '(?:minor|giọng thứ|giong thu|thứ|buồn|buon|sad|melancholy|melancholic|dark|somber)';
 const MAJOR_TERMS =
   '(?:major|giọng trưởng|giong truong|trưởng|truong|vui|happy|bright|cheerful|upbeat)';
 const SLOW_TERMS = '(?:chậm|cham|slow|ballad|downtempo|relaxed|calm)';
@@ -174,7 +173,6 @@ const STOP_WORDS = new Set([
   'nhip',
   'tốc',
   'độ',
-  'nhạc',
   'cụ',
   'thể',
   'loại',

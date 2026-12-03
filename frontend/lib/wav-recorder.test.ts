@@ -13,7 +13,11 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, cleanup } from "@testing-library/react";
-import { useAudioRecorder, MAX_RECORDING_SEC } from "./use-audio-recorder";
+import {
+  useAudioRecorder,
+  MAX_RECORDING_SEC,
+  MUSIC_AUDIO_CONSTRAINTS,
+} from "./use-audio-recorder";
 import { decodeRecording, normalizeForStorage, encodeWav, computeWaveformPeaks, STORAGE_SAMPLE_RATE } from "./wav-encoder";
 import { setLang } from "./i18n";
 import { makeAudioBuffer, blobView, readAscii, readBlob } from "./test-helpers/fake-audio";
@@ -140,7 +144,7 @@ describe("FE-LIB-36 useAudioRecorder.start", () => {
     fakeTimers();
     nextChunks = [new Blob([new Uint8Array(10 * 1024)])];
     const { result } = await startRecording();
-    expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: MUSIC_AUDIO_CONSTRAINTS });
     expect(result.current.status).toBe("recording");
     act(() => {
       vi.advanceTimersByTime(5000);
