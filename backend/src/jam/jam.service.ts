@@ -1277,7 +1277,7 @@ export class JamService {
     if (!record) {
       // HTTP pre-join: preview only — every rule above still ran, but no
       // socket handle or participant row is left behind.
-      return this.buildStatePayload(row, room);
+      return this.buildStatePayload(row, room, user.id);
     }
 
     await this.recordParticipant(eventId, user.id);
@@ -1298,7 +1298,7 @@ export class JamService {
       'join',
     );
 
-    return this.buildStatePayload(row, room);
+    return this.buildStatePayload(row, room, user.id);
   }
 
   /**
@@ -1389,8 +1389,8 @@ export class JamService {
   }
 
   /** Cooldown in force for an event: its own value, else the platform default. */
-  cooldownSec(row: JamEventRow): number {
-    if (isDevModeEnabled()) return 0;
+  cooldownSec(row: JamEventRow, userId?: string): number {
+    if (isDevModeEnabled(userId)) return 0;
     return row.edit_cooldown_sec ?? JamService.DEFAULT_COOLDOWN_SEC;
   }
 
@@ -1527,7 +1527,7 @@ export class JamService {
     }
 
     // 2.E1 / BR-68 — per-user cooldown since the last accepted edit.
-    const cooldown = this.cooldownSec(row);
+    const cooldown = this.cooldownSec(row, user.id);
     const lastEditAt = room.lastEditAtByUser[user.id] ?? 0;
     const elapsedSec = (Date.now() - lastEditAt) / 1000;
     if (lastEditAt > 0 && elapsedSec < cooldown) {
@@ -1900,7 +1900,7 @@ export class JamService {
   }
 
   async startEventNow(adminId: string, eventId: string): Promise<JamEvent> {
-    if (!isDevModeEnabled()) {
+    if (!isDevModeEnabled(adminId)) {
       throw new ForbiddenException('Dev mode is off');
     }
     const row = await this.loadEvent(eventId);
@@ -2505,6 +2505,7 @@ export class JamService {
   private buildStatePayload(
     row: JamEventRow,
     room: JamRoomState,
+    userId?: string,
   ): JamStatePayload {
     const participants: JamParticipant[] = Object.values(
       room.participants,
@@ -2513,7 +2514,7 @@ export class JamService {
     return {
       snapshot: room.snapshot,
       endsAt: row.scheduled_end_at,
-      cooldownSec: this.cooldownSec(row),
+      cooldownSec: this.cooldownSec(row, userId),
       participants,
       activity: room.recentActivities,
     };

@@ -260,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {user && <Avatar id={user.id} label={displayLabel} imageUrl={profile?.avatar_url} />}
             <span className="truncate text-sm font-medium">{displayLabel}</span>
           </div>
-          {isAdmin && <DevModeToggle />}
+          <DevModeToggle />
           <button
             type="button"
             onClick={() => {

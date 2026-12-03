@@ -1,73 +1,35 @@
-import { InternalServerErrorException } from '@nestjs/common';
-import {
-  createSupabaseMock,
-  type SupabaseMockOptions,
-} from '../test-utils/supabase-mock';
 import { DevModeService } from './dev-mode.service';
-import { isDevModeEnabled, setDevModeState } from './dev-mode.state';
-import type { PlatformSettingsService } from '../platform-settings/platform-settings.service';
+import { isDevModeEnabled, resetDevModeState } from './dev-mode.state';
 
-const ADMIN = '11111111-1111-4111-8111-111111111111';
+const A = '11111111-1111-4111-8111-111111111111';
+const B = '22222222-2222-4222-8222-222222222222';
 
-function build(tables: SupabaseMockOptions['tables']) {
-  const mock = createSupabaseMock([], { tables });
-  const settings = { invalidate: jest.fn() };
-  const service = new DevModeService(
-    mock.client,
-    settings as unknown as PlatformSettingsService,
-  );
-  return { service, mock, settings };
-}
-
-afterEach(() => setDevModeState(false));
+afterEach(() => resetDevModeState());
 
 describe('BE-DEV-01 DevModeService', () => {
-  it('UTCID01 refresh reads the stored setting', async () => {
-    const { service } = build({
-      platform_settings: [{ data: { value: true }, error: null }],
-    });
-    await service.refresh();
-    expect(isDevModeEnabled()).toBe(true);
-    expect(service.status()).toEqual({ enabled: true });
+  it('UTCID01 starts off for everyone', () => {
+    const service = new DevModeService();
+    expect(service.status(A)).toEqual({ enabled: false });
   });
 
-  it('UTCID02 a missing setting means off', async () => {
-    setDevModeState(true);
-    const { service } = build({
-      platform_settings: [{ data: null, error: null }],
-    });
-    await service.refresh();
-    expect(isDevModeEnabled()).toBe(false);
+  it('UTCID02 turning it on applies to that account only', () => {
+    const service = new DevModeService();
+    expect(service.setEnabled(A, true)).toEqual({ enabled: true });
+    expect(service.status(A)).toEqual({ enabled: true });
+    expect(service.status(B)).toEqual({ enabled: false });
+    expect(isDevModeEnabled(B)).toBe(false);
   });
 
-  it('UTCID03 a failed read keeps the current value', async () => {
-    setDevModeState(true);
-    const { service } = build({
-      platform_settings: [{ data: null, error: { message: 'down' } }],
-    });
-    await service.refresh();
-    expect(isDevModeEnabled()).toBe(true);
+  it('UTCID03 turning it off restores the normal limits', () => {
+    const service = new DevModeService();
+    service.setEnabled(A, true);
+    service.setEnabled(A, false);
+    expect(isDevModeEnabled(A)).toBe(false);
   });
 
-  it('UTCID04 an admin turning it on saves, audits and applies at once', async () => {
-    const { service, settings } = build({
-      platform_settings: [{ data: null, error: null }],
-      admin_audit_log: [{ data: null, error: null }],
-    });
-    await expect(service.setEnabled(ADMIN, true)).resolves.toEqual({
-      enabled: true,
-    });
-    expect(isDevModeEnabled()).toBe(true);
-    expect(settings.invalidate).toHaveBeenCalledWith('dev_mode');
-  });
-
-  it('UTCID05 a failed save is an error and changes nothing', async () => {
-    const { service } = build({
-      platform_settings: [{ data: null, error: { message: 'boom' } }],
-    });
-    await expect(service.setEnabled(ADMIN, true)).rejects.toBeInstanceOf(
-      InternalServerErrorException,
-    );
-    expect(isDevModeEnabled()).toBe(false);
+  it('UTCID04 an unknown or missing user is never in dev mode', () => {
+    expect(isDevModeEnabled(undefined)).toBe(false);
+    expect(isDevModeEnabled(null)).toBe(false);
+    expect(isDevModeEnabled('')).toBe(false);
   });
 });

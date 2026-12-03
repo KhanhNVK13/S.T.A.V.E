@@ -30,7 +30,7 @@ export class AiRateLimiter {
    * `config` lets callers override the limit/window per feature.
    */
   tryConsume(userId: string, config: Partial<AiRateLimit> = {}): boolean {
-    if (isDevModeEnabled()) return true;
+    if (isDevModeEnabled(userId)) return true;
     const { limit, windowMs } = { ...AiRateLimiter.DEFAULTS, ...config };
     const now = Date.now();
     const bucket = (this.calls.get(userId) ?? []).filter(

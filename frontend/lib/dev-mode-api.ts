@@ -6,7 +6,7 @@ export function getDevMode(): Promise<DevModeStatus> {
 }
 
 export function setDevMode(enabled: boolean): Promise<DevModeStatus> {
-  return apiFetch<DevModeStatus>("/admin/dev-mode", {
+  return apiFetch<DevModeStatus>("/dev-mode", {
     method: "PUT",
     body: JSON.stringify({ enabled }),
   });

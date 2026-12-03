@@ -6,7 +6,11 @@ import { isDevModeEnabled } from '../../dev-mode/dev-mode.state';
 @Injectable()
 export class UserThrottlerGuard extends ThrottlerGuard {
   canActivate(context: ExecutionContext): Promise<boolean> {
-    if (isDevModeEnabled() && context.getClass().name !== 'AuthController') {
+    const req = context.switchToHttp().getRequest<{ user?: { id?: string } }>();
+    if (
+      isDevModeEnabled(req.user?.id) &&
+      context.getClass().name !== 'AuthController'
+    ) {
       return Promise.resolve(true);
     }
     return super.canActivate(context);

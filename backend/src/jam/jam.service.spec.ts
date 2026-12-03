@@ -11,7 +11,7 @@ import type { DraftSnapshot, DraftTrack } from '@stave/shared-types';
 import { JAM_MAX_FLUSH_FAILURES } from '@stave/shared-types';
 import { JamService, JamSocketUser } from './jam.service';
 import type { EditJamNoteRequestDto } from './dto/edit-jam-note.dto';
-import { setDevModeState } from '../dev-mode/dev-mode.state';
+import { resetDevModeState, setDevModeState } from '../dev-mode/dev-mode.state';
 
 type Row = Record<string, unknown>;
 
@@ -2362,10 +2362,10 @@ describe('JamService.removeUserFromRooms (suspended user leaves the live jam)', 
 });
 
 describe('BE-JAM-13 JamService — dev mode', () => {
-  afterEach(() => setDevModeState(false));
+  afterEach(() => resetDevModeState());
 
   it('UTCID01 dev mode removes the edit cooldown', async () => {
-    setDevModeState(true);
+    setDevModeState(ALICE, true);
     const { service } = makeJamService(jamTables());
     await service.handleEditNote(aliceUser(), editDto());
     await expect(
@@ -2374,7 +2374,8 @@ describe('BE-JAM-13 JamService — dev mode', () => {
         editDto({ action: 'add', note: { ...editDto().note, id: 'note-3' } }),
       ),
     ).resolves.toMatchObject({ action: 'add' });
-    expect(service.cooldownSec(jamEventRow() as never)).toBe(0);
+    expect(service.cooldownSec(jamEventRow() as never, ALICE)).toBe(0);
+    expect(service.cooldownSec(jamEventRow() as never, BOB)).toBe(5);
   });
 
   it('UTCID02 start now is refused when dev mode is off', async () => {
@@ -2390,12 +2391,12 @@ describe('BE-JAM-13 JamService — dev mode', () => {
       }),
     );
     await expect(
-      service.startEventNow('admin-1', 'event-1'),
+      service.startEventNow(ALICE, 'event-1'),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('UTCID03 start now makes a scheduled event active and audits it', async () => {
-    setDevModeState(true);
+    setDevModeState(ALICE, true);
     const { service, state } = makeJamService(
       jamTables({
         events: [
@@ -2407,7 +2408,7 @@ describe('BE-JAM-13 JamService — dev mode', () => {
         ],
       }),
     );
-    const event = await service.startEventNow('admin-1', 'event-1');
+    const event = await service.startEventNow(ALICE, 'event-1');
     expect(event.status).toBe('active');
     expect(state.admin_audit_log).toContainEqual(
       expect.objectContaining({ action: 'jam.start', target_id: 'event-1' }),
@@ -2415,10 +2416,10 @@ describe('BE-JAM-13 JamService — dev mode', () => {
   });
 
   it('UTCID04 start now refuses an event that is already running', async () => {
-    setDevModeState(true);
+    setDevModeState(ALICE, true);
     const { service } = makeJamService(jamTables());
     await expect(
-      service.startEventNow('admin-1', 'event-1'),
+      service.startEventNow(ALICE, 'event-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 });
