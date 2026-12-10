@@ -70,6 +70,7 @@ Xem chi tiết đầy đủ + lý do: `docs/decisions/STAVE_NhomF_JSONB_RLS_DaCh
 
 ### 4.4. AI trong dự án (mục 15.5, 10.6 Bible)
 - **AI không sáng tác nhạc** — không tự tạo melody/chord/harmony.
+- **Không chuyển âm thanh ngược thành MIDI (chốt 03/12/2026):** STAVE không có và không được thêm tính năng chép nốt từ âm thanh (audio-to-MIDI / transcription), dù chạy ở trình duyệt hay máy chủ, vì tính năng đó cho phép dựng lại bản nhạc từ bản thu của người khác (rủi ro bản quyền). Audio sketch chỉ ghi âm hoặc tải tệp, cắt, đính kèm và nghe lại. Tính năng này từng được thêm bằng `@spotify/basic-pitch` và đã gỡ hẳn; không thêm lại thư viện hay mô hình loại này.
 - AI được phép: gợi ý commit message từ diff, cảnh báo merge risk, tóm tắt version, diễn giải quy tắc nhạc lý đã nhận diện bằng logic rule-based.
 - **Toán học rule-based trước, AI chỉ viết câu giải thích sau** — không bao giờ để LLM tự quyết định điểm số/kết quả nghiệp vụ.
 - **Gợi ý commit message (UC-70, `POST /ai/commit-message`, đã làm 06/11/2026):** server tự tính diff từ nháp và commit đầu nhánh (không nhận tóm tắt từ trình duyệt), chỉ gửi Gemini số lượng thay đổi, tên track (cắt 40 ký tự) và phạm vi ô nhịp (BR-80). Tham số tuỳ chọn `lang` (`en`|`vi`) chọn ngôn ngữ của prompt và của câu "cập nhật lớn" do code sinh; mặc định `vi`. Lỗi, thiếu khoá, quá hạn hoặc chạm trần tần suất thì trả `suggestion: null` với HTTP 200, không bao giờ chặn commit; trên 300 nốt hoặc 5 track thì không gọi AI.
