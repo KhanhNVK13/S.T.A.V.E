@@ -1,0 +1,1287 @@
+====================================================================================================
+STAVE - DEFECT LIST
+Source Tracking and Version Control Environment for Development and Management of MIDI Music Projects
+====================================================================================================
+
+This list records the defects found while executing the test cases of Report5_Test Report.xlsx
+(integration, system and acceptance levels, three rounds). Each defect has an identifier (DFIDxxx),
+the test cases that found it, its severity and its status. Severity levels and the handling process
+are defined in Report 5 (Test Documentation), section 1.4; the summary below is the one in section
+5.3.
+
+SUMMARY
+-------
+
+  Severity     Found   Fixed    Open    Re-tested and closed
+  Critical         2       1       1                       0
+  High            13       8       5                       3
+  Medium         128      97      31                       8
+  Low             16       7       9                       1
+  Total          159     113      46                      12
+
+Status values:
+  Open                  not fixed yet
+  Open (partly fixed)   part of the defect is fixed; the rest is still open
+  Fixed                 fixed in the source code
+  Fixed, re-tested      fixed and confirmed by a dedicated re-test
+  Re-tested             confirmed closed by a dedicated re-test
+
+Identifiers DFID023, DFID093, DFID111, DFID115 and DFID116 are not used; the other identifiers are
+kept unchanged so that earlier references stay valid.
+
+====================================================================================================
+DEFECTS
+====================================================================================================
+
+DFID008  |  Medium  |  Fixed
+  Cases:    AUTH-003, AUTH-004, AUTH-037
+  Function: Register, Forgot password
+  Summary:  Required and format validation relies on browser-native tooltips
+  Expected: "This field is required." / a format error is shown inline beneath each field
+  Actual:   The form is blocked by the browser tooltip ("Please fill out this field."); no message
+            exists in the page, so it is not inline, not themed and not translated
+----------------------------------------------------------------------------------------------------
+DFID009  |  Medium  |  Fixed, re-tested
+  Cases:    AUTH-041
+  Function: Login
+  Summary:  After a successful login the app ignores the return address
+  Expected: After a protected link the user returns to that page
+  Actual:   The return address set by the project page is never read; the user lands on the Home
+            page. (Landing on the Home page after login is intended, so AUTH-021
+            and AUTH-028 now expect the Home page and are no longer part of this defect.)
+----------------------------------------------------------------------------------------------------
+DFID010  |  Medium  |  Open
+  Cases:    AUTH-026
+  Function: Login (suspended account)
+  Summary:  A suspended account looks signed in and no message appears
+  Expected: The login is refused with a message that directs the user to support
+  Actual:   The Supabase session stays active, the header shows the user, the API call fails with
+            "Account is not active" as an unhandled error, no message is shown
+----------------------------------------------------------------------------------------------------
+DFID011  |  Low  |  Fixed
+  Cases:    AUTH-052
+  Function: Profile
+  Summary:  The public profile address is not shown
+  Expected: The public profile address derived from the username is shown
+  Actual:   Only the form fields are shown
+----------------------------------------------------------------------------------------------------
+DFID012  |  Medium  |  Fixed
+  Cases:    AUTH-055
+  Function: Profile
+  Summary:  No retry state when the profile cannot load
+  Expected: A retry message replaces the form fields; no empty values
+  Actual:   Empty form fields and a "?" avatar are shown
+----------------------------------------------------------------------------------------------------
+DFID013  |  Medium  |  Fixed
+  Cases:    AUTH-059
+  Function: Profile edit
+  Summary:  An empty display name is saved
+  Expected: "This field is required." beneath the field; nothing saved
+  Actual:   No message; the empty display name is accepted by the interface and the API
+----------------------------------------------------------------------------------------------------
+DFID014  |  Medium  |  Fixed
+  Cases:    AUTH-070
+  Function: Change password
+  Summary:  Same password gets a generic failure
+  Expected: The system asks for a different password
+  Actual:   Only "Could not change the password, try again" is shown
+----------------------------------------------------------------------------------------------------
+DFID015  |  Low  |  Fixed
+  Cases:    AUTH-088
+  Function: Sessions
+  Summary:  No approximate location
+  Expected: Each session shows device, browser, approximate location and last activity
+  Actual:   Shows device label, IP address and last activity only
+----------------------------------------------------------------------------------------------------
+DFID016  |  Low  |  Fixed
+  Cases:    AUTH-089, AUTH-095
+  Function: Sessions
+  Summary:  Missing guidance text
+  Expected: A single session is stated plainly as the only active one; the current session directs
+            the user to sign out normally
+  Actual:   The list shows the row and a "this device" badge, with no such text
+----------------------------------------------------------------------------------------------------
+DFID017  |  Medium  |  Fixed
+  Cases:    PRJ-001
+  Function: Create project
+  Summary:  The new project does not open in the editor
+  Expected: The new project opens in the MIDI Editor
+  Actual:   The app returns to the project list
+----------------------------------------------------------------------------------------------------
+DFID018  |  Medium  |  Fixed
+  Cases:    PRJ-003, PRJ-011
+  Function: Create and edit project
+  Summary:  No message for an empty name
+  Expected: An inline error says the project name is required
+  Actual:   The Create and Save buttons are only disabled
+----------------------------------------------------------------------------------------------------
+DFID019  |  Medium  |  Fixed
+  Cases:    PRJ-004, PRJ-012
+  Function: Create and edit project
+  Summary:  Name limit is 120, not 100
+  Expected: A name of 101 characters is rejected (maximum 100)
+  Actual:   A name of 101 characters is accepted
+----------------------------------------------------------------------------------------------------
+DFID020  |  Medium  |  Fixed
+  Cases:    PRJ-008
+  Function: Create project
+  Summary:  A second project with the same name is refused
+  Expected: Two projects of one user may share a name
+  Actual:   The API answers "already exists" and the app shows a conflict message
+----------------------------------------------------------------------------------------------------
+DFID021  |  Medium  |  Fixed
+  Cases:    PRJ-023
+  Function: Delete project
+  Summary:  Delete dialog lacks counts
+  Expected: The dialog states the number of commits and branches that will be lost
+  Actual:   The dialog gives a general warning with no numbers
+----------------------------------------------------------------------------------------------------
+DFID022  |  Medium  |  Fixed
+  Cases:    PRJ-036, PRJ-037
+  Function: Project visibility
+  Summary:  No confirmation and no shareable link
+  Expected: A confirmation precedes the change and a shareable link is offered
+  Actual:   Visibility changes as soon as the option is selected
+----------------------------------------------------------------------------------------------------
+DFID024  |  Medium  |  Fixed
+  Cases:    VC-005, BRN-012
+  Function: Commit
+  Summary:  The commit action stays available with no changes
+  Expected: The Commit action is unavailable and the system explains there is nothing to record
+  Actual:   The button is enabled, the dialog opens and only shows a warning line
+----------------------------------------------------------------------------------------------------
+DFID025  |  Medium  |  Open
+  Cases:    VC-013, BRN-020
+  Function: Commit history
+  Summary:  No change counts per commit
+  Expected: Each commit shows counts of notes added, removed and modified
+  Actual:   Each commit shows message, author and time only
+----------------------------------------------------------------------------------------------------
+DFID026  |  Medium  |  Fixed
+  Cases:    VC-035
+  Function: Restore
+  Summary:  Restore commit message does not name the version
+  Expected: The new commit message names the restored version
+  Actual:   The message is "Revert to commit" followed by the short commit id
+----------------------------------------------------------------------------------------------------
+DFID027  |  Medium  |  Fixed
+  Cases:    BRN-001, BRN-002
+  Function: Create branch
+  Summary:  No starting point and no switch
+  Expected: The latest commit is proposed as the starting point and the new branch becomes active
+  Actual:   The form has only a name; the branch is added to the list and the active branch does not
+            change
+----------------------------------------------------------------------------------------------------
+DFID028  |  Medium  |  Fixed
+  Cases:    BRN-004
+  Function: Create branch
+  Summary:  No message for an empty name
+  Expected: An inline error says the name is required
+  Actual:   The Create button is only disabled
+----------------------------------------------------------------------------------------------------
+DFID029  |  Medium  |  Fixed
+  Cases:    BRN-005
+  Function: Create branch
+  Summary:  A 51-character name is cut silently
+  Expected: An inline error shows the 50-character limit and no branch is created
+  Actual:   The field cuts the text to 50 characters and a branch is created
+----------------------------------------------------------------------------------------------------
+DFID030  |  Medium  |  Fixed
+  Cases:    BRN-019
+  Function: Branch list
+  Summary:  No retry action
+  Expected: A retry message replaces the branch list
+  Actual:   An error message is shown without a retry action
+----------------------------------------------------------------------------------------------------
+DFID031  |  Medium  |  Fixed
+  Cases:    BRN-024
+  Function: Merge
+  Summary:  The merge confirmation does not summarise notes
+  Expected: The summary shows what the merge brings in (for example the number of notes added)
+  Actual:   The confirmation only gives the number of commits
+----------------------------------------------------------------------------------------------------
+DFID032  |  Medium  |  Fixed
+  Cases:    BRN-027
+  Function: Merge
+  Summary:  No statement that no merge commit was needed
+  Expected: The system says no separate merge commit was needed
+  Actual:   A generic "merged" message is shown
+----------------------------------------------------------------------------------------------------
+DFID033  |  Medium  |  Fixed
+  Cases:    BRN-030, BRN-033, BRN-044, BRN-045, BRN-048
+  Function: Merge conflicts
+  Summary:  The resolve screen cannot be reached
+  Expected: A merge with conflicts opens the Resolve Merge Conflicts screen
+  Actual:   The server answers 409 with the conflicts under a conflicts key; the app reads only a
+            top-level hasConflicts flag, so it shows "Could not merge the branch. Data has just
+            changed" and the resolve screen never opens
+----------------------------------------------------------------------------------------------------
+DFID034  |  Medium  |  Fixed
+  Cases:    BRN-034
+  Function: Delete branch
+  Summary:  No statement that deleting cannot be undone
+  Expected: The confirmation states the commits that will be lost and that the action cannot be
+            undone
+  Actual:   The number of commits is given, with no statement about undoing
+----------------------------------------------------------------------------------------------------
+DFID035  |  Medium  |  Open
+  Cases:    BRN-013
+  Function: Branch switch
+  Summary:  Switching branch while offline gives no warning
+  Expected: A warning says switching now may lose the unsaved changes and asks for confirmation;
+            after cancelling, the current branch stays active
+  Actual:   The switch is refused with a generic could-not-switch error; no warning and no
+            confirmation, although the draft is not lost and the current branch stays active
+----------------------------------------------------------------------------------------------------
+DFID036  |  Medium  |  Fixed
+  Cases:    BRN-016
+  Function: Branch list
+  Summary:  No branch graph and no expandable branch details
+  Expected: A branch graph and, for a selected branch, its starting point, latest commit and author
+  Actual:   Only a list with the ahead and behind counts; a row cannot be expanded
+----------------------------------------------------------------------------------------------------
+DFID037  |  Medium  |  Fixed
+  Cases:    BRN-029
+  Function: Merge
+  Summary:  No message that there is nothing to merge
+  Expected: The system reports that there is nothing to merge
+  Actual:   For a branch with nothing new the Merge button is only disabled
+----------------------------------------------------------------------------------------------------
+DFID038  |  Medium  |  Fixed
+  Cases:    BRN-037
+  Function: Delete branch
+  Summary:  The default branch has no delete action
+  Expected: Selecting Delete branch on the default branch is refused with an explanation
+  Actual:   No delete action is offered for the default branch, so nothing is refused or explained
+----------------------------------------------------------------------------------------------------
+DFID039  |  Medium  |  Fixed
+  Cases:    BRN-018
+  Function: Branch list
+  Summary:  A fully merged branch is not suggested for deletion
+  Expected: The branch is marked as merged and the system suggests it can be deleted safely
+  Actual:   The branch gets a merged badge; no suggestion to delete it
+----------------------------------------------------------------------------------------------------
+DFID040  |  Medium  |  Fixed, re-tested
+  Cases:    VC-016
+  Function: Commit history
+  Summary:  No explanation of comparison with a single commit
+  Expected: A message explains that comparison becomes available once a second version exists
+  Actual:   The history shows the one entry with no compare action and no message
+----------------------------------------------------------------------------------------------------
+DFID041  |  Medium  |  Fixed
+  Cases:    VC-020
+  Function: Commit tags
+  Summary:  Tags are not offered when picking versions
+  Expected: The tag can be used to pick the version when comparing or restoring
+  Actual:   The tag is saved and shown beside the commit, but compare uses checkboxes and restore
+            has no picker, so tags are never offered for picking
+----------------------------------------------------------------------------------------------------
+DFID042  |  Medium  |  Fixed
+  Cases:    VC-023
+  Function: Commit tags
+  Summary:  No message for an empty tag name
+  Expected: An inline error says the name is required
+  Actual:   The Save button is only disabled
+----------------------------------------------------------------------------------------------------
+DFID043  |  Medium  |  Open
+  Cases:    VC-026
+  Function: Commit tags
+  Summary:  An existing tag is replaced without asking
+  Expected: The system offers to replace the existing tag instead of adding a second one
+  Actual:   The new tag replaces the old one at once and a success message is shown
+----------------------------------------------------------------------------------------------------
+DFID044  |  Medium  |  Fixed
+  Cases:    VC-029
+  Function: Compare
+  Summary:  Commits of two branches cannot be compared
+  Expected: The latest commit of main and a commit of another branch can be selected together from
+            an all-branches view
+  Actual:   The history lists one branch at a time and has no all-branches filter
+----------------------------------------------------------------------------------------------------
+DFID045  |  Medium  |  Fixed
+  Cases:    VC-041, VC-043
+  Function: Autosave
+  Summary:  The time of the last automatic save is not shown
+  Expected: The time of the last automatic save is shown and is updated by each save
+  Actual:   Only the status label Saved draft is shown, with no time
+----------------------------------------------------------------------------------------------------
+DFID046  |  Medium  |  Fixed
+  Cases:    VC-049
+  Function: Autosave
+  Summary:  Autosave runs a few seconds after each edit, not every 30 to 60 seconds
+  Expected: Consecutive automatic saves are between 30 and 60 seconds apart
+  Actual:   The draft is saved about 2 seconds after each edit, about 10 seconds apart while editing
+            every 10 seconds
+----------------------------------------------------------------------------------------------------
+DFID047  |  Medium  |  Open
+  Cases:    VC-050, NFR-013
+  Function: Autosave
+  Summary:  No banner after a draft is recovered
+  Expected: A banner says unsaved changes from a given time were recovered
+  Actual:   The draft is restored silently, with no banner
+----------------------------------------------------------------------------------------------------
+DFID048  |  Medium  |  Fixed
+  Cases:    PRJ-016
+  Function: Archive project
+  Summary:  Archiving offers no undo and does not say it can be reversed
+  Expected: The confirmation says the project can be restored at any time and an undo option appears
+            after archiving
+  Actual:   The confirmation only says the project moves to the archived section and no undo option
+            appears
+----------------------------------------------------------------------------------------------------
+DFID049  |  Low  |  Open
+  Cases:    AUTH-051
+  Function: Logout
+  Summary:  No warning when logging out while the draft cannot be saved
+  Expected: A warning says unsaved changes may be lost and asks for confirmation before logging out
+  Actual:   Logging out while offline with an unsaved note shows no warning
+----------------------------------------------------------------------------------------------------
+DFID050  |  Low  |  Open
+  Cases:    AUTH-049
+  Function: Logout
+  Summary:  Logging out from the editor ends on the login page
+  Expected: The user is redirected to the landing page
+  Actual:   The browser ends on the login page
+----------------------------------------------------------------------------------------------------
+DFID051  |  Low  |  Open
+  Cases:    AUTH-049
+  Function: Logout
+  Summary:  Logging out on one device signs the user out everywhere
+  Expected: Only the current browser session ends; the other browser stays logged in
+  Actual:   The second browser loses its session at once (session expired message) because the sign-
+            out call uses the global scope and revokes every session of the user
+----------------------------------------------------------------------------------------------------
+DFID052  |  Medium  |  Fixed
+  Cases:    BRN-018, BRN-029 (related)
+  Function: Merge
+  Summary:  A merge that creates a merge commit does not mark the source branch as merged
+  Expected: After merging, the source branch is reported as merged with nothing ahead of the target
+  Actual:   After a merge of diverged branches the source still shows ahead 1 and behind 2 and is
+            not marked merged; only fast-forward merges are marked merged
+----------------------------------------------------------------------------------------------------
+DFID053  |  Medium  |  Fixed
+  Cases:    PRJ-013
+  Function: Edit project
+  Summary:  A project archived in another session can still be edited
+  Expected: A message explains that archived projects are read-only and offers to restore first; the
+            name is not changed
+  Actual:   The save succeeds with a Saved message, the name changes, and the API also accepts an
+            edit of an archived project
+----------------------------------------------------------------------------------------------------
+DFID054  |  High  |  Fixed
+  Cases:    AUTH-001, AUTH-009, AUTH-010
+  Function: Register, Login
+  Summary:  Registering does not sign the guest in, and an unverified account cannot log in
+  Expected: After registering the guest is signed in; an unverified account can log in, create and
+            edit private projects but cannot make a project public
+  Actual:   Registering only shows a check your inbox page and signs nobody in; logging in as an
+            unverified account is refused until the email is confirmed
+----------------------------------------------------------------------------------------------------
+DFID055  |  Medium  |  Fixed
+  Cases:    AUTH-015
+  Function: Email verification
+  Summary:  No confirmation after a valid verification link
+  Expected: A confirmation is shown and the user is taken to the project dashboard
+  Actual:   The link signs the user in and the public home page is shown; no confirmation message
+----------------------------------------------------------------------------------------------------
+DFID056  |  Medium  |  Fixed
+  Cases:    AUTH-019
+  Function: Email verification
+  Summary:  A link for an already verified account is shown as an error
+  Expected: A neutral message says the address is already confirmed, without an error
+  Actual:   The same could-not-sign-in error as for an invalid link
+----------------------------------------------------------------------------------------------------
+DFID057  |  Medium  |  Fixed, re-tested
+  Cases:    AUTH-041
+  Function: Password reset
+  Summary:  Other devices stay signed in after a reset
+  Expected: Other browsers lose their session and are asked to log in again
+  Actual:   The second browser stays signed in; the call that ends other sessions needs a business
+            session id that the recovery sign-in does not have, and its failure is ignored
+----------------------------------------------------------------------------------------------------
+DFID058  |  Medium  |  Fixed
+  Cases:    AUTH-017
+  Function: Email verification
+  Summary:  An expired verification link offers no new verification email
+  Expected: The system explains the link is no longer valid and offers to send a new verification
+            email
+  Actual:   The page explains the link expired and offers a link to the forgot password page only
+----------------------------------------------------------------------------------------------------
+DFID059  |  Low  |  Re-tested
+  Cases:    AUTH-020, AUTH-042
+  Function: Email verification
+  Summary:  A verification link lasts 1 hour, not 24 hours
+  Expected: A link 23 hours 59 minutes old is accepted
+  Actual:   Links older than 1 hour are rejected (a link 59 minutes old works, 61 minutes old does
+            not); the project uses the Supabase default one hour email OTP expiry for every email
+            link Side effect after the fix: AUTH-042 (an expired password reset link is rejected)
+            fails, because the authentication service applies one lifetime to every email link (see
+            Report 5, section 5.3).
+----------------------------------------------------------------------------------------------------
+DFID060  |  Medium  |  Fixed
+  Cases:    AUTH-008
+  Function: Register
+  Summary:  Registration fails when the verification email cannot be sent
+  Expected: The account is still created, the guest is signed in and a notice offers to resend the
+            verification email
+  Actual:   A generic could-not-register error is shown and no account is created, so there is
+            nothing to resend
+----------------------------------------------------------------------------------------------------
+DFID061  |  High  |  Open (partly fixed)
+  Cases:    DISC-001, DISC-015, DISC-024 (the last two stay Pending: no play control exists)
+  Function: Public project views
+  Summary:  Every view of a public project adds a play
+  Expected: Browsing leaves the statistics unchanged; the creator's own plays are ignored and
+            repeated plays by one account count once
+  Actual:   Each load of the detail page adds a play for anyone, the creator included and an account
+            viewing twice counts twice; the page itself also shows the new count
+----------------------------------------------------------------------------------------------------
+DFID062  |  Medium  |  Fixed
+  Cases:    DISC-004
+  Function: Explore
+  Summary:  The empty Explore page offers no way to start
+  Expected: An empty state explains that nothing has been published and shows a call to action to
+            create a project
+  Actual:   The page shows only a no projects found message
+----------------------------------------------------------------------------------------------------
+DFID063  |  Medium  |  Fixed, re-tested
+  Cases:    DISC-018
+  Function: Creator profile
+  Summary:  A suspended account's profile is still shown
+  Expected: The same profile not found page as for a missing account, with no mention of the
+            suspension
+  Actual:   The profile and its public projects are shown as usual
+----------------------------------------------------------------------------------------------------
+DFID064  |  Medium  |  Fixed
+  Cases:    DISC-026
+  Function: Landing page
+  Summary:  A logged-in user opening the root address is not redirected
+  Expected: The landing page is not shown and the user goes to the project dashboard
+  Actual:   The public home page is shown to a logged-in user
+----------------------------------------------------------------------------------------------------
+DFID065  |  Medium  |  Fixed
+  Cases:    DISC-005 (related)
+  Function: Explore filters
+  Summary:  Choosing a genre soon after typing a search term drops the genre
+  Expected: Both the search term and the selected genre stay applied
+  Actual:   The search box applies after 400 ms using the address from before the genre change, so
+            the genre is lost when both are changed within 400 ms
+----------------------------------------------------------------------------------------------------
+DFID066  |  Medium  |  Open
+  Cases:    DISC-002
+  Function: Explore sort
+  Summary:  Most played does not use the rankings engagement metrics
+  Expected: Projects are ordered by the same engagement metrics as the rankings (plays, forks and
+            comments from distinct accounts), highest first
+  Actual:   The order follows the raw play counter only; a project viewed three times by one account
+            outranks one viewed once by each of two accounts, and forks and comments are not part of
+            it
+----------------------------------------------------------------------------------------------------
+DFID067  |  Medium  |  Open
+  Cases:    ADM-USR-001
+  Function: Admin users list
+  Summary:  The list has no plan, no project count and no View activity action
+  Expected: Each row shows display name, handle, masked email, plan, number of projects and status;
+            the account menu offers View activity
+  Actual:   Rows show name, handle, masked email, status and role only; the only actions are suspend
+            or reactivate and remove
+----------------------------------------------------------------------------------------------------
+DFID068  |  High  |  Open (partly fixed)
+  Cases:    ADM-USR-007, ADM-USR-014, ADM-USR-020
+  Function: Admin users
+  Summary:  No completion message after suspend, reactivate or remove
+  Expected: A toast confirms that the action was completed and logged
+  Actual:   The dialog closes and the list reloads; no message is shown
+----------------------------------------------------------------------------------------------------
+DFID069  |  Medium  |  Open
+  Cases:    ADM-USR-011
+  Function: Admin users (suspend)
+  Summary:  An empty reason only disables the confirm button
+  Expected: The inline message "This field is required." is shown
+  Actual:   The button is disabled and no message explains why
+----------------------------------------------------------------------------------------------------
+DFID070  |  Medium  |  Open
+  Cases:    ADM-USR-007
+  Function: Admin users (suspend)
+  Summary:  The suspend dialog has no policy category, and the public projects of a suspended
+            account stay on Explore
+  Expected: A reason is chosen from the policy categories; public projects are hidden from Explore,
+            Project Rankings and the profile until reactivation
+  Actual:   Free text only; suspending changes the account status but leaves its public projects
+            listed on Explore (the profile is DFID063)
+----------------------------------------------------------------------------------------------------
+DFID071  |  Medium  |  Open
+  Cases:    ADM-USR-014
+  Function: Admin users (reactivate)
+  Summary:  The reactivate dialog does not show why and when the account was suspended
+  Expected: The dialog shows the suspension reason and date
+  Actual:   Only the reason field is shown
+----------------------------------------------------------------------------------------------------
+DFID072  |  High  |  Fixed
+  Cases:    ADM-USR-020
+  Function: Admin users (remove)
+  Summary:  The removal dialog does not say what is removed and what remains
+  Expected: The dialog states what will be removed and what will remain
+  Actual:   It only warns that the action cannot be undone and asks for the username
+----------------------------------------------------------------------------------------------------
+DFID073  |  Medium  |  Fixed
+  Cases:    ADM-USR-019 (related)
+  Function: Admin API
+  Summary:  Reactivating another administrator account is not refused by the API
+  Expected: BR-110: the action is refused for any administrator account
+  Actual:   The reactivate request succeeds for a suspended administrator; only the interface hides
+            the button (suspend and remove do refuse).
+----------------------------------------------------------------------------------------------------
+DFID074  |  High  |  Fixed
+  Cases:    ADM-USR-020, ADM-USR-027
+  Function: Admin API (remove)
+  Summary:  Removing an account that has committed reports success but keeps the account
+  Expected: The account and its data are removed, or the admin is told the removal failed
+  Actual:   The commits of the user still refer to the account, so deleting the account record
+            fails; the service ignores that error, reports success, and has already revoked the
+            sessions and written the audit entry; the account stays listed as Active.
+----------------------------------------------------------------------------------------------------
+DFID075  |  High  |  Fixed, re-tested
+  Cases:    EDT-001 (related)
+  Function: MIDI import
+  Summary:  Importing a file recorded at a different PPQ moves every note
+  Expected: Notes keep the bar positions of the source file
+  Actual:   The importer converts seconds to ticks with the file's PPQ but stores the notes under
+            the project's PPQ; a 960 PPQ file imported into a 480 PPQ project lands at twice the
+            position (ticks 0, 960, 1920 instead of 0, 480, 960)
+----------------------------------------------------------------------------------------------------
+DFID076  |  Medium  |  Fixed
+  Cases:    EDT-003, EDT-004
+  Function: MIDI import
+  Summary:  No file type or size check
+  Expected: A file that is not .mid or .midi, or larger than 5 MB, is rejected with an inline
+            message before parsing
+  Actual:   Only the file picker filters by extension; any file handed to the import is parsed, a 6
+            MB MIDI file is imported, and no message is shown
+----------------------------------------------------------------------------------------------------
+DFID077  |  Medium  |  Fixed
+  Cases:    EDT-005
+  Function: MIDI import
+  Summary:  A corrupt MIDI file fails silently
+  Expected: The editor reports that the file could not be read
+  Actual:   The parser throws (Bad MIDI file), the error is unhandled, nothing is imported and
+            nothing is shown
+----------------------------------------------------------------------------------------------------
+DFID078  |  Medium  |  Fixed
+  Cases:    EDT-093
+  Function: MIDI export
+  Summary:  A failure while writing the file is not reported
+  Expected: The editor reports that the export failed and nothing is downloaded
+  Actual:   The export function has no error handling: the error is thrown unhandled and nothing is
+            shown
+----------------------------------------------------------------------------------------------------
+DFID079  |  Medium  |  Fixed
+  Cases:    EDT-094
+  Function: MIDI export
+  Summary:  A project without notes is exported without a warning
+  Expected: The editor warns that the exported file would be empty and asks for confirmation
+  Actual:   An empty .mid file is downloaded at once
+----------------------------------------------------------------------------------------------------
+DFID080  |  Medium  |  Open (partly fixed)
+  Cases:    AUD-022, AUD-037
+  Function: Sound library
+  Summary:  A sound row has no waveform preview, no mapping status and no menu
+  Expected: Each sound shows a waveform preview, name, duration, size and mapping status (mapped or
+            not mapped); a menu offers map, rename and remove
+  Actual:   Rows show name, duration, size, the source (uploaded or recorded), a play button, a map
+            button for the selected note and a delete button; there is no waveform, no mapping
+            status and no rename
+----------------------------------------------------------------------------------------------------
+DFID081  |  Medium  |  Fixed
+  Cases:    AUD-025
+  Function: Sound upload
+  Summary:  The over-length message does not explain the reason
+  Expected: The message states the 30 second limit and explains that custom sounds are played as
+            individual notes
+  Actual:   Only the limit is stated: "Âm thanh dài 31 giây, vượt giới hạn 30 giây. Hãy cắt ngắn rồi
+            thử lại."
+----------------------------------------------------------------------------------------------------
+DFID082  |  Medium  |  Fixed
+  Cases:    AUD-026
+  Function: Sound upload
+  Summary:  The 10 MB limit is checked after conversion, so large files are accepted
+  Expected: A WAV larger than 10 MB is rejected with the size message
+  Actual:   The browser converts every file to mono 44.1 kHz before the size check; an 11.5 MB WAV
+            (96 kHz, 24-bit, stereo, 20 s) is accepted and stored at about 1.7 MB with no message
+----------------------------------------------------------------------------------------------------
+DFID083  |  Medium  |  Fixed
+  Cases:    AUD-031
+  Function: Sound mapping
+  Summary:  Mapping to a pitch that already has a sound replaces it without asking
+  Expected: The system asks whether to replace the existing mapping and keeps it if the user cancels
+  Actual:   The new sound replaces the old one at once; there is no confirmation
+----------------------------------------------------------------------------------------------------
+DFID084  |  Medium  |  Fixed
+  Cases:    AUD-040
+  Function: Sound library
+  Summary:  A failed library request shows the empty state and has no retry
+  Expected: A retry message is shown, not the empty library, and a retry action reloads the list
+  Actual:   The error message is shown together with the "Chưa có âm thanh nào" empty state, and
+            there is no retry action
+----------------------------------------------------------------------------------------------------
+DFID085  |  Medium  |  Open
+  Cases:    AUD-044
+  Function: Sound delete dialog
+  Summary:  The dialog for an unshared sound does not describe other users' projects and has one
+            option
+  Expected: The dialog says no other user's project uses the sound and that both options remove the
+            file at once
+  Actual:   It only says the sound will be deleted permanently and offers a single Delete action
+----------------------------------------------------------------------------------------------------
+DFID086  |  Medium  |  Open
+  Cases:    AUD-047
+  Function: Sound delete dialog
+  Summary:  Other users' projects are only counted, not listed
+  Expected: The affected projects are listed (for example Shared Beat)
+  Actual:   The dialog shows only the number of other users' projects
+----------------------------------------------------------------------------------------------------
+DFID087  |  Medium  |  Fixed
+  Cases:    AUD-041
+  Function: Sound library
+  Summary:  A sound whose file is missing from storage is not marked unavailable
+  Expected: The entry is marked unavailable and the failure is visible
+  Actual:   The entry looks normal; only its Play button is disabled, with no reason shown
+----------------------------------------------------------------------------------------------------
+DFID088  |  Medium  |  Fixed
+  Cases:    EDT-012
+  Function: Draft API
+  Summary:  Notes with a pitch outside 0 to 127 are stored
+  Expected: A draft containing a note with pitch 128 or -1 is rejected with a validation error
+  Actual:   The draft is saved with both notes; the server only checks that the pitch is an integer
+            (the piano roll itself cannot draw outside 0 to 127).
+----------------------------------------------------------------------------------------------------
+DFID089  |  Medium  |  Fixed
+  Cases:    EDT-013
+  Function: Piano roll, draw tool
+  Summary:  Clicking an existing note with the draw tool stacks a duplicate
+  Expected: The existing note is selected and no new note is created
+  Actual:   A second note of the same pitch is created on top of the existing one (track 1 has 2
+            notes) and nothing is selected
+----------------------------------------------------------------------------------------------------
+DFID090  |  Medium  |  Fixed
+  Cases:    EDT-018
+  Function: Piano roll, move
+  Summary:  A group move that would push one note past pitch 127 is not rejected
+  Expected: The whole gesture is rejected and every selected note keeps its pitch
+  Actual:   The group is shifted by the largest step that still fits: dragging notes at 62 and 126
+            up 3 semitones moves them to 63 and 127
+----------------------------------------------------------------------------------------------------
+DFID091  |  Medium  |  Fixed
+  Cases:    EDT-019
+  Function: Piano roll, move
+  Summary:  Moving a note onto another note of the same pitch leaves them overlapping
+  Expected: The overlapped part is trimmed or replaced and the change is shown
+  Actual:   Both pitch 60 notes stay overlapping (ticks 240 to 720 and 480 to 960); nothing is
+            trimmed and no message is shown
+----------------------------------------------------------------------------------------------------
+DFID092  |  Medium  |  Fixed
+  Cases:    EDT (piano roll, no case)
+  Function: Piano roll, scrolling
+  Summary:  The view is not in sync with the scroll bar when the editor opens
+  Expected: The rows shown match the scroll bar position
+  Actual:   On open the scroll bar is at the top but the grid shows the C5 area; scrolling up does
+            nothing, and the first scroll down makes the view jump to the top rows
+----------------------------------------------------------------------------------------------------
+DFID094  |  Medium  |  Fixed
+  Cases:    EDT-031
+  Function: Track panel, add track
+  Summary:  The new track colour is not the next unused palette colour
+  Expected: The new track gets the next unused colour of the 12-colour palette, restarting from the
+            first colour when all are used
+  Actual:   The colour is picked by track index from a separate 8-colour list; with all 12 palette
+            colours in use the 13th track gets #3b82f6, not #6366f1
+----------------------------------------------------------------------------------------------------
+DFID095  |  Medium  |  Fixed
+  Cases:    EDT-032, EDT-035
+  Function: Track panel, add track
+  Summary:  The 32-track limit is not explained
+  Expected: Pressing "+ Add Track" at 32 tracks shows a message about the limit
+  Actual:   The button is only disabled; the limit appears only in a hover tooltip, and the in-
+            editor "Tối đa 32 track" message can never be shown because the disabled button never
+            calls the handler
+----------------------------------------------------------------------------------------------------
+DFID096  |  Medium  |  Fixed
+  Cases:    EDT-036
+  Function: Track panel, remove track
+  Summary:  The removal confirmation omits the note count and wrongly says it cannot be undone
+  Expected: The dialog states that 8 notes will be removed; the removal can be undone
+  Actual:   The dialog says all notes of the track will be deleted and "Không thể hoàn tác", without
+            a count, while Undo does restore the track
+----------------------------------------------------------------------------------------------------
+DFID097  |  Low  |  Fixed
+  Cases:    EDT-039
+  Function: Track panel, remove track
+  Summary:  The only track of a project can be removed
+  Expected: The removal is refused with an explanation and the system offers to delete the notes
+            instead
+  Actual:   The usual confirmation is shown and confirming leaves the project with no track (code
+            comment says the rule was dropped on purpose)
+----------------------------------------------------------------------------------------------------
+DFID098  |  Medium  |  Fixed
+  Cases:    EDT-040
+  Function: Track panel, remove track
+  Summary:  An empty track still asks for confirmation
+  Expected: A track without notes is removed at once
+  Actual:   The same confirmation dialog as for a track with notes is shown
+----------------------------------------------------------------------------------------------------
+DFID099  |  Medium  |  Fixed
+  Cases:    EDT-044
+  Function: Track panel, instrument
+  Summary:  Choosing an instrument whose samples cannot be loaded switches to it silently
+  Expected: The failure is reported, no preview is played and the previous instrument is kept
+  Actual:   The instrument is switched at once and saved in the draft; samples are only fetched at
+            playback, so a 404 on every sample file shows no message
+----------------------------------------------------------------------------------------------------
+DFID100  |  Medium  |  Fixed
+  Cases:    EDT-046, EDT-048
+  Function: Quantize
+  Summary:  Quantize gives no feedback
+  Expected: The system reports how many notes were moved, or that no note needed moving
+  Actual:   Notes are moved (or left) silently; the only sign is that Undo becomes available
+----------------------------------------------------------------------------------------------------
+DFID101  |  Medium  |  Fixed
+  Cases:    EDT-049
+  Function: Quantize
+  Summary:  Two notes of the same pitch that quantize to the same position are stacked
+  Expected: The earlier note is kept and the collision is reported
+  Actual:   Both notes are moved to the same position and stay stacked on top of each other; nothing
+            is reported
+----------------------------------------------------------------------------------------------------
+DFID102  |  Medium  |  Fixed
+  Cases:    EDT-051
+  Function: Quantize
+  Summary:  Quantize ignores the note selection and the selected track
+  Expected: Only the selected notes (or the active track) are quantized
+  Actual:   Every note of the project is quantized; with 2 of 4 notes selected, all 4 move
+----------------------------------------------------------------------------------------------------
+DFID103  |  Medium  |  Fixed
+  Cases:    EDT-052
+  Function: Copy
+  Summary:  Copying gives no confirmation
+  Expected: A short confirmation says the pattern was copied and how many notes it contains
+  Actual:   Nothing is shown; only the Paste button becomes enabled
+----------------------------------------------------------------------------------------------------
+DFID104  |  Medium  |  Fixed
+  Cases:    EDT-055, EDT-058
+  Function: Copy and paste
+  Summary:  A pattern copied from several tracks loses its track grouping
+  Expected: Notes are pasted on the selected track and the tracks beneath it, creating tracks when
+            needed
+  Actual:   Every note is pasted onto the selected track; no track is created
+----------------------------------------------------------------------------------------------------
+DFID105  |  Medium  |  Fixed
+  Cases:    EDT-057
+  Function: Paste
+  Summary:  A copied pattern cannot be pasted into another project
+  Expected: After opening another project the pattern can be pasted there
+  Actual:   The pattern is held only in the editor of the source project; after opening another
+            project from Dự án của tôi, Paste is disabled and nothing is pasted
+----------------------------------------------------------------------------------------------------
+DFID106  |  Medium  |  Fixed
+  Cases:    EDT-061
+  Function: Paste
+  Summary:  A pasted note that lands on a note of the same pitch leaves both overlapping
+  Expected: The overlapped part of the existing note is trimmed and the change is reported
+  Actual:   Both notes overlap; nothing is trimmed and nothing is reported
+----------------------------------------------------------------------------------------------------
+DFID107  |  Medium  |  Fixed
+  Cases:    EDT-088
+  Function: Audio export
+  Summary:  Exporting a project with every track muted produces a silent file without warning
+  Expected: The system warns that there is no audible content and does not render
+  Actual:   The dialog shows 0 active tracks but no warning; the export renders and downloads a
+            silent WAV
+----------------------------------------------------------------------------------------------------
+DFID108  |  Medium  |  Open
+  Cases:    EDT-089
+  Function: Audio export
+  Summary:  A rendering failure is shown as a raw error
+  Expected: The system says the export failed and suggests a shorter range
+  Actual:   The dialog shows only the raw error text (for example "Out of memory"); no file is
+            downloaded and there is no suggestion
+----------------------------------------------------------------------------------------------------
+DFID109  |  Medium  |  Fixed
+  Cases:    EDT-054, EDT-056, EDT-060 (related)
+  Function: Piano roll, playhead
+  Summary:  The playhead and the paste position are not snapped to the grid
+  Expected: Clicking the ruler places the playhead on a grid position, so pasted notes land on the
+            grid
+  Actual:   The playhead is set to the exact clicked tick (about 17 ticks per pixel at 100% zoom),
+            so a paste at "bar 5 beat 1" lands up to 16 ticks off the grid
+----------------------------------------------------------------------------------------------------
+DFID110  |  Medium  |  Fixed
+  Cases:    NFR-015
+  Function: Editor, concurrent tabs
+  Summary:  A second tab silently replaces the shared draft
+  Expected: Tab 2 is told the branch moved on and, after following the prompt, both notes are kept
+  Actual:   Tab 2 is told to reload, but its autosave has already overwritten the branch draft;
+            after reloading and committing, the note committed from tab 1 is missing from the latest
+            commit
+----------------------------------------------------------------------------------------------------
+DFID112  |  Low  |  Open
+  Cases:    NFR-036
+  Function: Create project
+  Summary:  No success message after creating a project
+  Expected: A short toast confirms that the project was created
+  Actual:   The app returns to the project list with no message
+----------------------------------------------------------------------------------------------------
+DFID113  |  Medium  |  Open
+  Cases:    NFR-018
+  Function: API authorization
+  Summary:  Refusals reveal that a private project exists (BR-129)
+  Expected: A private resource of another user gets the same answer as a random non-existent ID
+  Actual:   GET /projects/:id/branches answers 403, GET /commits/:id answers 403 and GET
+            /commits?branch_id= answers 400, while a random ID gets 404 (other probed endpoints
+            answer 404 correctly)
+----------------------------------------------------------------------------------------------------
+DFID114  |  Low  |  Open
+  Cases:    NFR-026
+  Function: Project page
+  Summary:  A placeholder tab fails the contrast check
+  Expected: No critical or serious axe violation on the main pages
+  Actual:   The tab labelled (PLACEHOLDER) is drawn at 60 percent opacity; its 12px label has a
+            contrast of 2.49 to 1 (axe color-contrast, serious). Landing, Login, Dashboard, MIDI
+            Editor and Admin Users have none
+----------------------------------------------------------------------------------------------------
+DFID117  |  Medium  |  Open
+  Cases:    AUTH-026
+  Function: Login (suspended account)
+  Summary:  Since login lands on the public home page, a suspended account gets no message
+  Expected: The login is refused with a message that directs the user to support
+  Actual:   The app signs the account out and stores the notice, but the notice is only shown on the
+            login page; the user is left on the landing page with no message (regression of DFID010
+            after the login destination changed to the Home page).
+----------------------------------------------------------------------------------------------------
+DFID118  |  Medium  |  Open (partly fixed)
+  Cases:    COL-001, COL-003, COL-010, COL-015, COL-022
+  Function: Collaboration and comments
+  Summary:  Collaboration and comment notifications are never delivered
+  Expected: The invitee, the owner (accepted or declined), the collaborator (level changed, removed)
+            and the other members (new comment) each receive an in-app notification
+  Actual:   The collaboration and comment services only write the notification to the server log;
+            nothing reaches the notification list.
+----------------------------------------------------------------------------------------------------
+DFID119  |  Medium  |  Fixed
+  Cases:    COL-008, COL-014, COL-021
+  Function: MIDI Editor (Collaborators dialog)
+  Summary:  The editor always opens the Collaborators dialog in owner mode
+  Expected: A collaborator sees the list read-only: no invite field, no permission dropdowns, no
+            remove icons
+  Actual:   The editor always opens the dialog in owner mode; the server still refuses the actions
+            (found by code inspection; a collaborator cannot reach the dialog because of DFID123).
+----------------------------------------------------------------------------------------------------
+DFID120  |  Medium  |  Fixed
+  Cases:    COL-018
+  Function: Remove collaborator
+  Summary:  The removed collaborator's uncommitted draft is kept
+  Expected: Their draft on the project is discarded
+  Actual:   The draft of the removed collaborator is kept.
+----------------------------------------------------------------------------------------------------
+DFID121  |  Medium  |  Open (partly fixed)
+  Cases:    COL-022, COL-030
+  Function: Pinned comments
+  Summary:  No pin marker is drawn on the piano roll
+  Expected: A pin marker appears at the bar and track of the comment
+  Actual:   Comments are listed only in the Comments panel, grouped by bar; the grid shows nothing
+----------------------------------------------------------------------------------------------------
+DFID122  |  Medium  |  Fixed
+  Cases:    COL-034
+  Function: Presence
+  Summary:  No warning when another collaborator commits to the same branch
+  Expected: The user is told that the branch has moved on
+  Actual:   The branch-moved notice exists in the collaboration service but no commit path sends it.
+----------------------------------------------------------------------------------------------------
+DFID123  |  High  |  Fixed
+  Cases:    COL-002, COL-008, COL-010, COL-012, COL-014, COL-018, COL-021, COL-024, COL-025,
+            COL-030, COL-031, COL-032, COL-034, COL-036, EDT-014, EDT-023, EDT-028, EDT-033,
+            EDT-041, EDT-045, EDT-050, EDT-062, EDT-065, EDT-071, EDT-102, AUD-035, VC-006, VC-040,
+            VC-047, BRN-010, BRN-032, BRN-041, AUTH-100, PRJ-014, PRJ-022, PRJ-028, PRJ-039,
+            AUD-014, AUD-053
+  Function: Collaboration (access)
+  Summary:  An accepted collaborator cannot open the shared project
+  Expected: The project appears on the collaborator's dashboard and opens in the MIDI Editor with
+            their permission level
+  Actual:   Opening a project uses an owner-only check, so the editor and the project page show
+            "project not found"; the project list shows only owned projects (the draft, branch and
+            comment requests do accept the collaborator).
+----------------------------------------------------------------------------------------------------
+DFID124  |  Medium  |  Fixed
+  Cases:    COL-002, COL-003
+  Function: Invitations
+  Summary:  Accepting or declining an invitation reports a failure although it succeeded
+  Expected: A confirmation ("You are now a collaborator…" / "Invitation declined.")
+  Actual:   The server answers success with an empty body, the app cannot read it and the page shows
+            "Could not accept the invitation".
+----------------------------------------------------------------------------------------------------
+DFID125  |  Medium  |  Fixed
+  Cases:    BRN-043, BRN-046
+  Function: Resolve merge conflicts
+  Summary:  There is no "Keep both" choice
+  Expected: Each conflict offers keep ours, take theirs and keep both (refused when the notes share
+            pitch and moment)
+  Actual:   Only keep ours and take theirs are offered
+----------------------------------------------------------------------------------------------------
+DFID126  |  Medium  |  Open
+  Cases:    PR-001
+  Function: Create pull request
+  Summary:  No success message after the pull request is created
+  Expected: "Pull request created successfully." is shown
+  Actual:   The page moves to the pull request without a message
+----------------------------------------------------------------------------------------------------
+DFID127  |  Medium  |  Fixed, re-tested
+  Cases:    PR-010
+  Function: Pull request list
+  Summary:  The list has no sort order
+  Expected: The sort order can be changed and the list reorders
+  Actual:   Only view and status tabs exist
+----------------------------------------------------------------------------------------------------
+DFID128  |  Medium  |  Fixed
+  Cases:    PR-033, PR-041
+  Function: Pull request (merge, close)
+  Summary:  The conflict message does not state the current status
+  Expected: "This pull request is closed (merged) and can no longer be modified."
+  Actual:   "This pull request was already handled by someone else. Reload the page."
+----------------------------------------------------------------------------------------------------
+DFID129  |  Critical  |  Fixed
+  Cases:    BRN-047, BRN-031
+  Function: Resolve merge conflicts
+  Summary:  The merge is applied although the target moved on during resolution
+  Expected: The user is told the target has moved on and must restart; no merge commit
+  Actual:   A merge commit is created on top of the new target commit
+----------------------------------------------------------------------------------------------------
+DFID130  |  Medium  |  Fixed
+  Cases:    JAM-030, JAM-036
+  Function: Community Jam (configure)
+  Summary:  Participants are not told that the end time changed
+  Expected: Participants are told the new end time
+  Actual:   Only the countdown changes, with no message.
+----------------------------------------------------------------------------------------------------
+DFID131  |  Low  |  Open
+  Cases:    DISC-027, DISC-034
+  Function: Fork
+  Summary:  A fork does not show its origin
+  Expected: The fork shows "forked from 'Public Song' by User B", also after the original is deleted
+  Actual:   The source project of a fork is stored but no screen displays it.
+----------------------------------------------------------------------------------------------------
+DFID132  |  Medium  |  Fixed, re-tested
+  Cases:    DISC-021, DISC-022
+  Function: Project rankings
+  Summary:  Rankings have no period selection
+  Expected: Default "This week", with "This month" and "All time"; an empty period suggests a longer
+            one
+  Actual:   Only Trending, Most forked and Most played tabs; no period exists in the frontend or the
+            API
+----------------------------------------------------------------------------------------------------
+DFID133  |  Medium  |  Open
+  Cases:    PR-001, PR-002
+  Function: Create pull request
+  Summary:  The comparison summary lists no commits
+  Expected: The summary shows the commits of the source branch (e.g. "Add harmony on track 2") and
+            the notes they add, remove and change
+  Actual:   Only counts are shown ("1 commit mới · +1 nốt · −0 nốt · 0 nốt sửa")
+----------------------------------------------------------------------------------------------------
+DFID134  |  Low  |  Fixed
+  Cases:    AUTH-058
+  Function: Edit profile
+  Summary:  The profile form has no Cancel action
+  Expected: "Cancel" returns the fields to the stored values
+  Actual:   Only "Lưu hồ sơ" exists; unsaved edits stay until the page is reloaded
+----------------------------------------------------------------------------------------------------
+DFID135  |  Medium  |  Fixed
+  Cases:    AUTH-063
+  Function: Edit profile (avatar)
+  Summary:  Avatar originals up to 10 MB are accepted
+  Expected: Files over 2 MB are rejected and the message states the accepted types and the 2 MB
+            limit (BR-135)
+  Actual:   Originals up to 10 MB are accepted and resized to 256×256 in the browser; the type
+            message does not mention 2 MB. Confirmed 05/11/2026: the SRS (Report 3, BR-135) is
+            followed, so this stays a defect and the limit is to be enforced before Round 3
+----------------------------------------------------------------------------------------------------
+DFID136  |  High  |  Open
+  Cases:    AUTH-098
+  Function: Authorization
+  Summary:  Refused requests are not recorded
+  Expected: Each refused request is recorded
+  Actual:   The API returns 403 but nothing is logged or stored
+----------------------------------------------------------------------------------------------------
+DFID137  |  High  |  Open
+  Cases:    PRJ-002, EDT-001
+  Function: Create project / Import MIDI
+  Summary:  A new project cannot start from a MIDI file
+  Expected: "New project" offers starting from a MIDI file and runs the import before creating the
+            project
+  Actual:   The New project screen has name, description and genre only; import exists only as "Nhập
+            MIDI" on an existing project
+----------------------------------------------------------------------------------------------------
+DFID138  |  Medium  |  Open
+  Cases:    PRJ-019, PRJ-020
+  Function: Archive project
+  Summary:  Archiving warns about neither collaborators nor open pull requests
+  Expected: A warning and a second confirmation for collaborators; a warning that open pull requests
+            will be closed, and they are closed
+  Actual:   One generic confirmation; pull requests targeting the project stay open
+----------------------------------------------------------------------------------------------------
+DFID139  |  Medium  |  Open
+  Cases:    PRJ-031
+  Function: Project dashboard
+  Summary:  The project row has no menu with edit, visibility, archive and delete
+  Expected: The menu offers "Edit details", the visibility action, "Archive" and "Delete"
+  Actual:   Only "Lưu trữ" and a link to Settings
+----------------------------------------------------------------------------------------------------
+DFID140  |  High  |  Open
+  Cases:    EDT-001
+  Function: Import MIDI
+  Summary:  The import summary does not list dropped data
+  Expected: The summary lists the unsupported data that will be dropped (pitch bend, control change)
+  Actual:   Only file name, tracks, notes, tempo and PPQ are shown
+----------------------------------------------------------------------------------------------------
+DFID141  |  High  |  Fixed, re-tested
+  Cases:    EDT-002
+  Function: Import MIDI
+  Summary:  There is no drop zone and the chosen file cannot be removed
+  Expected: The file can be dropped and removed; Import becomes unavailable again
+  Actual:   Only "Chọn file khác" replaces the file
+----------------------------------------------------------------------------------------------------
+DFID142  |  High  |  Fixed, re-tested
+  Cases:    EDT-006
+  Function: Import MIDI
+  Summary:  A MIDI file without notes is refused
+  Expected: A warning asks for confirmation; after confirming the project opens with no notes
+  Actual:   "File MIDI này không có nốt nào để nhập." and nothing can be imported
+----------------------------------------------------------------------------------------------------
+DFID143  |  Medium  |  Open
+  Cases:    PR-007, PR-008
+  Function: Create pull request
+  Summary:  When the original is private or deleted the action disappears without explanation
+  Expected: The system explains that the proposal can no longer be sent
+  Actual:   "Pull request mới" is simply hidden on the fork's Pull requests tab
+----------------------------------------------------------------------------------------------------
+DFID144  |  Medium  |  Open
+  Cases:    BRN-039
+  Function: Delete branch
+  Summary:  Deleting the source branch of an open pull request neither warns nor closes it
+  Expected: A warning that the pull request will be closed; it is closed after confirming
+  Actual:   Neither the delete preview nor the deletion handles pull requests
+----------------------------------------------------------------------------------------------------
+DFID145  |  Medium  |  Fixed
+  Cases:    NOT-009
+  Function: Notifications (security)
+  Summary:  Changing the password creates no security notification
+  Expected: A security notification about the password change is delivered even when optional types
+            are off
+  Actual:   The only security types are Google connect and disconnect; nothing is created for a
+            password change
+----------------------------------------------------------------------------------------------------
+DFID146  |  Medium  |  Fixed
+  Cases:    SUB-032
+  Function: Personalization (theme)
+  Summary:  No confirmation after saving a theme
+  Expected: A success toast is shown after saving
+  Actual:   The theme is stored and applied silently
+----------------------------------------------------------------------------------------------------
+DFID147  |  Low  |  Open
+  Cases:    AI-014
+  Function: Music Theory Insight
+  Summary:  Selecting an insight highlights no bars
+  Expected: Selecting the progression insight highlights bars 1 to 4 in the grid
+  Actual:   It only moves the playhead to the first bar
+----------------------------------------------------------------------------------------------------
+DFID148  |  Medium  |  Open
+  Cases:    ADM-USR-021
+  Function: Admin users (remove)
+  Summary:  The removal dialog offers no suspension instead
+  Expected: The dialog offers to suspend instead and opens the suspension dialog
+  Actual:   Only the permanent removal with the typed username
+----------------------------------------------------------------------------------------------------
+DFID149  |  Low  |  Open
+  Cases:    NFR-025
+  Function: Usability
+  Summary:  No toggle-based explanation of version-control terms
+  Expected: Commit, branch and merge screens each offer an explanation that is hidden until toggled
+  Actual:   The branch screen shows one fixed sentence; the commit dialog and merge screen have none
+            (the editor Help dialog explains concepts globally)
+----------------------------------------------------------------------------------------------------
+DFID150  |  Low  |  Open
+  Cases:    NFR-037
+  Function: Lists
+  Summary:  Long lists are not paged by 20
+  Expected: Notifications, pull requests and the admin user list show 20 items per page
+  Actual:   Notifications load 30 at a time; pull request lists return up to 100 without paging (the
+            admin user list does use 20)
+----------------------------------------------------------------------------------------------------
+DFID151  |  Medium  |  Fixed
+  Cases:    EDT-085, EDT-087
+  Function: Export audio
+  Summary:  The Export dialog has no selected-range option and no MIDI format
+  Expected: "Export selected range only" renders the loop or selection; choosing MIDI switches to
+            the MIDI export
+  Actual:   Only WAV (mix or per track) and the .zip bundle; MIDI export is a separate File menu
+            item
+----------------------------------------------------------------------------------------------------
+DFID152  |  Medium  |  Fixed
+  Cases:    EDT-090
+  Function: Export audio
+  Summary:  An export cannot be cancelled while rendering
+  Expected: Closing the dialog during rendering cancels the export and nothing is downloaded
+  Actual:   Cancel is disabled and the dialog cannot be closed while rendering
+----------------------------------------------------------------------------------------------------
+DFID153  |  Medium  |  Fixed
+  Cases:    EDT-092
+  Function: Export MIDI
+  Summary:  No warning when the project uses custom sounds
+  Expected: A banner says custom sounds are not included and offers audio export; export only after
+            confirming (MSG22)
+  Actual:   The .mid file downloads at once
+----------------------------------------------------------------------------------------------------
+DFID154  |  Medium  |  Open
+  Cases:    EDT-083
+  Function: Playback
+  Summary:  No indication when every track is muted
+  Expected: Playback runs and the system shows that all tracks are muted
+  Actual:   Playback runs silently with no indication (only the export dialog warns)
+----------------------------------------------------------------------------------------------------
+DFID155  |  Medium  |  Fixed
+  Cases:    EDT-101
+  Function: Track pan
+  Summary:  Double-clicking the pan control does not reset it
+  Expected: The pan returns to centre (0) and is stored in the draft
+  Actual:   Nothing happens; the slider has no double-click handler
+----------------------------------------------------------------------------------------------------
+DFID156  |  Medium  |  Fixed, re-tested
+  Cases:    AUTH-069
+  Function: Change password
+  Summary:  The change-password form has no confirmation field
+  Expected: A mismatch between the new password and its confirmation is shown beneath the
+            confirmation field
+  Actual:   Only current and new password fields exist
+----------------------------------------------------------------------------------------------------
+DFID157  |  Medium  |  Fixed
+  Cases:    AUD-023
+  Function: Upload custom sound
+  Summary:  Several files cannot be uploaded at once
+  Expected: Choosing several files processes each independently and reports the rejected ones
+  Actual:   The file input accepts a single file only
+----------------------------------------------------------------------------------------------------
+DFID158  |  Medium  |  Open
+  Cases:    AUD-032
+  Function: Sound Library
+  Summary:  The library has no mapping action
+  Expected: "Change mapping" opens the mapping dialog with the current track and note preselected
+  Actual:   The sound menu offers rename and delete only; mapping exists only in a track's custom-
+            sound panel
+----------------------------------------------------------------------------------------------------
+DFID159  |  Medium  |  Fixed
+  Cases:    EDT-105, EDT-106
+  Function: Export bundle (.zip)
+  Summary:  The bundle's JSON does not record the mapping, and no notice for an empty bundle
+  Expected: The JSON maps each sound to its track and pitch; with no custom sound the user is told
+            there was nothing extra to bundle
+  Actual:   The manifest lists the sound files only (no track or pitch); no notice is shown
+----------------------------------------------------------------------------------------------------
+DFID160  |  High  |  Fixed
+  Cases:    AUTH-077
+  Function: Delete account
+  Summary:  A deleted user's comments are removed
+  Expected: Comments stay and are attributed to a deleted user
+  Actual:   Deleting an account also deletes the comments and pull request comments written by that
+            account.
+----------------------------------------------------------------------------------------------------
+DFID161  |  Medium  |  Open
+  Cases:    PRJ-029
+  Function: Project dashboard
+  Summary:  Archived projects are listed by default
+  Expected: The dashboard lists active projects (owned and shared), without archived ones
+  Actual:   The default "Tất cả" tab includes archived projects with an "archived" badge
+----------------------------------------------------------------------------------------------------
+DFID162  |  Medium  |  Open (partly fixed)
+  Cases:    ADM-USR-013, JAM-001..039 (all Jam cases)
+  Function: Community Jam (database)
+  Summary:  The Jam migration is not applied, so no Jam event can be created or configured
+  Expected: Admins create and configure events; users join them
+  Actual:   The database change that adds the Jam event fields was not applied, so creating an event
+            fails with a server error and the event list falls back to built-in demo events; the
+            event fields description, created_at and updated_at were also missing (for Round 1 they
+            were added to the test database only).
+----------------------------------------------------------------------------------------------------
+DFID163  |  Medium  |  Fixed
+  Cases:    AUTH-050 (also affects AUTH-092)
+  Function: Sessions (remote log out)
+  Summary:  Another device is logged out without confirmation
+  Expected: A confirmation naming the device is shown before the session is ended
+  Actual:   Selecting "Đăng xuất" on another session ends it at once
+----------------------------------------------------------------------------------------------------
+DFID164  |  Low  |  Fixed
+  Cases:    BRN-014
+  Function: Switch branch (editor)
+  Summary:  The branch list is not refreshed after a branch is deleted elsewhere
+  Expected: Picking the deleted branch reports that it no longer exists and the list drops it
+  Actual:   The chip still lists the deleted branch; picking it shows "Dự án chỉ có một nhánh."
+----------------------------------------------------------------------------------------------------
+DFID165  |  Medium  |  Fixed
+  Cases:    SUB-032
+  Function: Personalization (theme)
+  Summary:  After saving, the page switches back to the default theme
+  Expected: The saved theme stays applied
+  Actual:   The preset is saved, but the page returns to the default theme right after saving until
+            it is reloaded; in one run the stored value also ended as the default.
+----------------------------------------------------------------------------------------------------
+DFID166  |  Medium  |  Fixed
+  Cases:    JAM-032
+  Function: Configure Jam event
+  Summary:  A past end time is refused without suggesting to end the event
+  Expected: The change is refused and the system suggests ending the event instead (UC-95)
+  Actual:   Only "Thời gian kết thúc không hợp lệ…" is shown
+----------------------------------------------------------------------------------------------------
+DFID167  |  Critical  |  Open (partly fixed)
+  Cases:    JAM-003, JAM-007, JAM-008, JAM-009, JAM-010, JAM-014, JAM-015, JAM-017, JAM-018,
+            JAM-034, JAM-039
+  Function: Community Jam (end and result)
+  Summary:  The frozen result of an ended event is empty
+  Expected: After the event ends the result shows the shared project with every note, credits the
+            contributors and can be played and forked
+  Actual:   Ending the event reports a result project, but the event is not linked to it, so the
+            result page shows no snapshot and no contributors and says the event had no
+            contributions.
+  Note:     The frozen result is fixed; the remaining case JAM-009 is recorded as an accepted
+            exception, with its reason: by business rule BR-74, when two participants change the
+            same note at almost the same moment, the later change is the one that is kept.
+----------------------------------------------------------------------------------------------------
+DFID168  |  Medium  |  Open
+  Cases:    JAM-005
+  Function: Join Community Jam
+  Summary:  A failed live connection is not reported with a retry
+  Expected: A message says the session could not be joined and offers a retry; no editable project
+            is shown
+  Actual:   With the live connection blocked, only the "Mất kết nối… Đang thử kết nối lại…" banner
+            with "Bỏ qua" is shown for over 90 seconds; no retry action
+----------------------------------------------------------------------------------------------------
+DFID169  |  Medium  |  Fixed, re-tested
+  Cases:    JAM-006
+  Function: Join Community Jam (guest)
+  Summary:  After logging in from the event link the user is not joined
+  Expected: After login the user returns to the event and joins the session
+  Actual:   The page returns to the event but the room never connects (participant list missing for
+            over 90 seconds); it joins only after reloading the page
+----------------------------------------------------------------------------------------------------
+DFID170  |  Medium  |  Fixed
+  Cases:    DISC-010, DISC-028
+  Function: Fork (guest)
+  Summary:  Intermittent: after a guest logs in from "Fork", the fork is sometimes not created
+  Expected: After login the fork is completed and opens in the MIDI Editor
+  Actual:   In repeated runs the user returned to the public project page with no fork in 2 of 4
+            runs of DISC-028; DISC-010 failed the same way in the final run (no project created
+            after 30 s) and passed when rerun
+----------------------------------------------------------------------------------------------------
+DFID171  |  Medium  |  Open
+  Cases:    ADM-USR-013
+  Function: Admin users (suspend)
+  Summary:  A suspended user stays in a live Jam session
+  Expected: The user is removed from the session and disappears from the participants for others
+  Actual:   The account becomes suspended but the user is still listed among the participants 30
+            seconds later
+----------------------------------------------------------------------------------------------------
